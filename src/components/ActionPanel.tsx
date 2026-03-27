@@ -21,13 +21,15 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
   const isApproved = sop.status === 'approved'
 
   // Who can approve at the current stage
+  // Direction can approve at ANY stage (skip pipeline)
+  // Ops manager can approve at pending_ops OR pending_area (skip area manager)
   const canApprove = (() => {
     if (isApproved) return false
+    if (user.role === 'direction') return true
+    if (user.role === 'ops_manager' && ['pending_area', 'pending_ops', 'pending_review'].includes(sop.status)) return true
     if (user.role === 'area_manager' && (sop.status === 'pending_review' || sop.status === 'pending_area')) {
       return user.department === sop.department
     }
-    if (user.role === 'ops_manager' && sop.status === 'pending_ops') return true
-    if (user.role === 'direction' && sop.status === 'pending_dir') return true
     return false
   })()
 
@@ -144,12 +146,18 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
     })
 
     // Advance status through pipeline + send notifications
-    if (level === 1) {
-      await supabase.from('sops').update({ status: 'pending_ops', updated_at: new Date().toISOString() }).eq('id', sop.id)
-      await sendNotification('ops_manager', `${user.title} aprobó "${sop.title}" — Requiere tu revisión`)
+    // Direction (level 3) always goes straight to final approval with AI
+    // Ops Manager (level 2) skips to pending_dir
+    // Area Manager (level 1) advances to pending_ops
+    if (level === 3) {
+      // Direction approves → AI integration (final)
+      // handled below in the level === 3 block
     } else if (level === 2) {
       await supabase.from('sops').update({ status: 'pending_dir', updated_at: new Date().toISOString() }).eq('id', sop.id)
       await sendNotification('direction', `${user.title} aprobó "${sop.title}" — Requiere aprobación final`)
+    } else if (level === 1) {
+      await supabase.from('sops').update({ status: 'pending_ops', updated_at: new Date().toISOString() }).eq('id', sop.id)
+      await sendNotification('ops_manager', `${user.title} aprobó "${sop.title}" — Requiere tu revisión`)
     } else if (level === 3) {
       // Direction approves → AI integration
       setShowAI(true)
