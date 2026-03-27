@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useUser } from '@/components/UserProvider'
 import Header from '@/components/Header'
-import StatsGrid from '@/components/StatsGrid'
+import DepartmentGrid from '@/components/DepartmentGrid'
 import SOPCard from '@/components/SOPCard'
 import CreateSOPModal from '@/components/CreateSOPModal'
 import { SOP, User, SOPStatus, DEPARTMENTS, STATUS_CONFIG } from '@/lib/constants'
@@ -18,7 +18,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [showCreate, setShowCreate] = useState(false)
   const [filterStatus, setFilterStatus] = useState<string>('all')
-  const [filterDept, setFilterDept] = useState<string>('all')
+  const [selectedDept, setSelectedDept] = useState<string | null>(null)
   const [syncing, setSyncing] = useState(false)
   const [syncResult, setSyncResult] = useState<{ imported: number; total_found: number } | null>(null)
 
@@ -73,16 +73,16 @@ export default function DashboardPage() {
 
   if (!user) return null
 
-  // All users see all SOPs, grouped by department
-  let visibleSops = sops
-
   // Apply filters
+  let visibleSops = sops
   if (filterStatus !== 'all') {
     visibleSops = visibleSops.filter(s => s.status === filterStatus)
   }
-  if (filterDept !== 'all') {
-    visibleSops = visibleSops.filter(s => s.department === filterDept)
-  }
+
+  // SOPs for the selected department (shown below grid)
+  const deptSops = selectedDept
+    ? visibleSops.filter(s => s.department === selectedDept)
+    : []
 
   return (
     <div className="min-h-screen bg-agricole-cream">
@@ -139,68 +139,58 @@ export default function DashboardPage() {
           <div className="text-center py-12 text-agricole-gray-warm">Cargando...</div>
         ) : (
           <>
-            <StatsGrid sops={visibleSops} />
+            {/* Department Grid */}
+            <DepartmentGrid
+              sops={visibleSops}
+              selectedDept={selectedDept}
+              onSelectDept={setSelectedDept}
+            />
 
-            {/* Filters */}
-            <div className="flex flex-wrap gap-3">
-              <select
-                value={filterStatus}
-                onChange={e => setFilterStatus(e.target.value)}
-                className="px-3 py-1.5 rounded-lg border border-agricole-beige text-sm bg-white focus:outline-none focus:ring-2 focus:ring-agricole-olive/30"
-              >
-                <option value="all">Todos los estados</option>
-                {Object.entries(STATUS_CONFIG).map(([key, val]) => (
-                  <option key={key} value={key}>{val.icon} {val.label}</option>
-                ))}
-              </select>
-
-              <select
-                value={filterDept}
-                onChange={e => setFilterDept(e.target.value)}
-                className="px-3 py-1.5 rounded-lg border border-agricole-beige text-sm bg-white focus:outline-none focus:ring-2 focus:ring-agricole-olive/30"
-              >
-                <option value="all">Todos los departamentos</option>
-                {DEPARTMENTS.map(d => (
-                  <option key={d} value={d}>{d}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* SOP List grouped by department */}
-            {visibleSops.length === 0 ? (
-              <div className="text-center py-12 text-agricole-gray-warm">
-                No hay SOPs que mostrar
-              </div>
-            ) : (
-              <div className="space-y-6">
-                {Object.entries(
-                  visibleSops.reduce((groups, sop) => {
-                    const dept = sop.department
-                    if (!groups[dept]) groups[dept] = []
-                    groups[dept].push(sop)
-                    return groups
-                  }, {} as Record<string, SOP[]>)
-                )
-                  .sort(([a], [b]) => a.localeCompare(b))
-                  .map(([dept, deptSops]) => (
-                    <div key={dept}>
-                      <div className="flex items-center gap-2 mb-3">
-                        <h3 className="text-sm font-semibold text-agricole-brown">{dept}</h3>
-                        <span className="text-xs text-agricole-gray-warm bg-agricole-beige px-2 py-0.5 rounded-full">
-                          {deptSops.length} SOP{deptSops.length !== 1 ? 's' : ''}
-                        </span>
-                      </div>
-                      <div className="space-y-2">
-                        {deptSops.map(sop => (
-                          <SOPCard
-                            key={sop.id}
-                            sop={sop}
-                            authorTitle={users[sop.author_id]?.title}
-                          />
-                        ))}
-                      </div>
-                    </div>
+            {/* Status filter (only when a department is selected) */}
+            {selectedDept && (
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-semibold text-agricole-brown">{selectedDept}</h3>
+                  <span className="text-xs text-agricole-gray-warm bg-agricole-beige px-2 py-0.5 rounded-full">
+                    {deptSops.length} SOP{deptSops.length !== 1 ? 's' : ''}
+                  </span>
+                </div>
+                <select
+                  value={filterStatus}
+                  onChange={e => setFilterStatus(e.target.value)}
+                  className="px-3 py-1.5 rounded-lg border border-agricole-beige text-sm bg-white focus:outline-none focus:ring-2 focus:ring-agricole-olive/30"
+                >
+                  <option value="all">Todos los estados</option>
+                  {Object.entries(STATUS_CONFIG).map(([key, val]) => (
+                    <option key={key} value={key}>{val.icon} {val.label}</option>
                   ))}
+                </select>
+              </div>
+            )}
+
+            {/* SOP List (only when department selected) */}
+            {selectedDept && (
+              deptSops.length === 0 ? (
+                <div className="text-center py-8 text-agricole-gray-warm bg-white rounded-xl border border-agricole-beige">
+                  No hay SOPs en {selectedDept} {filterStatus !== 'all' ? 'con ese estado' : ''}
+                </div>
+              ) : (
+                <div className="space-y-2 animate-fade-up">
+                  {deptSops.map(sop => (
+                    <SOPCard
+                      key={sop.id}
+                      sop={sop}
+                      authorTitle={users[sop.author_id]?.title}
+                    />
+                  ))}
+                </div>
+              )
+            )}
+
+            {/* Prompt to select department */}
+            {!selectedDept && (
+              <div className="text-center py-8 text-agricole-gray-warm text-sm">
+                Selecciona un departamento para ver sus SOPs
               </div>
             )}
           </>
