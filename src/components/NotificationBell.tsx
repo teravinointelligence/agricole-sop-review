@@ -86,7 +86,7 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-12 w-80 bg-white rounded-xl shadow-2xl border border-agricole-beige z-50 overflow-hidden animate-fade-up">
+        <div className="absolute right-0 sm:right-0 top-12 w-[calc(100vw-2rem)] sm:w-80 max-w-sm bg-white rounded-xl shadow-2xl border border-agricole-beige z-50 overflow-hidden animate-fade-up">
           <div className="px-4 py-3 border-b border-agricole-beige flex items-center justify-between">
             <h3 className="text-sm font-semibold text-agricole-brown">Notificaciones</h3>
             {unreadCount > 0 && (

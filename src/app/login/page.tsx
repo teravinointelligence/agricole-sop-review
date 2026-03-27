@@ -117,7 +117,7 @@ export default function LoginPage() {
       </div>
 
       {/* Toggle modes */}
-      <div className="flex gap-2 mb-6">
+      <div className="flex flex-col sm:flex-row gap-2 mb-6 w-full max-w-md sm:max-w-none sm:w-auto px-4 sm:px-0">
         <button
           onClick={() => setMode('credentials')}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
@@ -200,7 +200,7 @@ export default function LoginPage() {
           {loading ? (
             <div className="text-center py-8 text-agricole-gray-warm">Cargando áreas...</div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
               {departments.sort().map(dept => {
                 const icon = DEPT_ICONS[dept] || '📁'
                 // Count SOPs for this dept

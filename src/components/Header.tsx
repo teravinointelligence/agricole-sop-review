@@ -19,11 +19,11 @@ export default function Header() {
 
   return (
     <header className="bg-white border-b border-agricole-beige sticky top-0 z-40">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <span className="text-2xl">🌾</span>
-          <div className="h-8 w-px bg-agricole-beige" />
-          <h1 className="text-lg font-serif text-agricole-brown">Manuales SOP</h1>
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <span className="text-xl sm:text-2xl">🌾</span>
+          <div className="h-6 sm:h-8 w-px bg-agricole-beige hidden sm:block" />
+          <h1 className="text-sm sm:text-lg font-serif text-agricole-brown">Manuales SOP</h1>
         </div>
 
         <div className="flex items-center gap-3">

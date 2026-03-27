@@ -89,18 +89,18 @@ export default function DashboardPage() {
       <Header />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-2xl font-serif text-agricole-brown">Dashboard</h2>
-            <p className="text-sm text-agricole-gray-warm">
+            <h2 className="text-xl sm:text-2xl font-serif text-agricole-brown">Dashboard</h2>
+            <p className="text-xs sm:text-sm text-agricole-gray-warm">
               SOPs organizados por área
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <button
               onClick={handleSync}
               disabled={syncing}
-              className="px-4 py-2 rounded-lg border border-agricole-drive-blue text-agricole-drive-blue text-sm font-medium hover:bg-blue-50 transition-colors flex items-center gap-2 disabled:opacity-50"
+              className="px-3 sm:px-4 py-2 rounded-lg border border-agricole-drive-blue text-agricole-drive-blue text-xs sm:text-sm font-medium hover:bg-blue-50 transition-colors flex items-center gap-1.5 sm:gap-2 disabled:opacity-50"
             >
               {syncing ? (
                 <>
@@ -116,7 +116,7 @@ export default function DashboardPage() {
             </button>
             <button
               onClick={() => setShowCreate(true)}
-              className="px-4 py-2 rounded-lg bg-agricole-olive text-white text-sm font-medium hover:bg-agricole-olive-dark transition-colors flex items-center gap-2"
+              className="px-3 sm:px-4 py-2 rounded-lg bg-agricole-olive text-white text-xs sm:text-sm font-medium hover:bg-agricole-olive-dark transition-colors flex items-center gap-1.5 sm:gap-2"
             >
               <span>+</span> Nuevo SOP
             </button>

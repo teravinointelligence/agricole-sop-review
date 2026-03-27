@@ -121,10 +121,10 @@ export default function SOPDetailPage() {
         {loading || !sop ? (
           <div className="text-center py-12 text-agricole-gray-warm">Cargando SOP...</div>
         ) : (
-          <div className="flex gap-5">
+          <div className="flex flex-col lg:flex-row gap-4 lg:gap-5">
             {/* LEFT: Document Preview - always visible */}
-            <div className="w-1/2 shrink-0">
-              <div className="bg-white rounded-xl border border-agricole-beige overflow-hidden sticky top-20" style={{ height: 'calc(100vh - 100px)' }}>
+            <div className="w-full lg:w-1/2 lg:shrink-0">
+              <div className="bg-white rounded-xl border border-agricole-beige overflow-hidden lg:sticky lg:top-20" style={{ height: 'min(calc(100vh - 100px), 600px)' }}>
                 {/* Doc header bar */}
                 <div className="bg-agricole-beige/50 px-4 py-2 flex items-center justify-between border-b border-agricole-beige">
                   <div className="flex items-center gap-2 text-xs text-agricole-brown">

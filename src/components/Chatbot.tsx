@@ -401,7 +401,8 @@ Tu rol actual: ${user ? ROLE_CONFIG[user.role].label : 'Sin sesión'}`, [
 
       {/* Chat window */}
       {open && (
-        <div className="fixed bottom-24 right-6 z-50 w-96 max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-2xl border border-agricole-beige overflow-hidden flex flex-col animate-fade-up" style={{ height: '540px' }}>
+        <div className="fixed bottom-0 right-0 sm:bottom-24 sm:right-6 z-50 w-full sm:w-96 sm:max-w-[calc(100vw-2rem)] bg-white sm:rounded-2xl shadow-2xl border border-agricole-beige overflow-hidden flex flex-col animate-fade-up" style={{ height: '100dvh', maxHeight: '100dvh' }} id="chatbot-window">
+          <style>{`@media (min-width: 640px) { #chatbot-window { height: 540px !important; max-height: 540px !important; } }`}</style>
           {/* Header */}
           <div className="bg-agricole-olive text-white px-4 py-3 flex items-center gap-3">
             <span className="text-2xl">🤖</span>
