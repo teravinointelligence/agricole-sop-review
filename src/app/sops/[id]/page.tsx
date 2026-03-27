@@ -134,8 +134,8 @@ export default function SOPDetailPage() {
                     <span className="font-medium truncate">{sop.title}</span>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
-                    {/* PDF download for approved SOPs */}
-                    {isApproved && pdfUrl && (
+                    {/* PDF download - always available */}
+                    {pdfUrl && (
                       <a
                         href={pdfUrl}
                         target="_blank"
