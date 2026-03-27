@@ -47,6 +47,7 @@ export const DRIVE_ROOT_FOLDER = '1m058t_EDEvyoWxX0m4xJWeaVJWSr9bOS'
 
 export const STATUS_CONFIG = {
   draft: { label: 'Borrador', color: 'bg-gray-100 text-gray-700', icon: '📝' },
+  pending_review: { label: 'En Revisión', color: 'bg-agricole-amber-bg text-agricole-amber-text', icon: '🔍' },
   pending_area: { label: 'Rev. Gerente de Área', color: 'bg-agricole-amber-bg text-agricole-amber-text', icon: '🔍' },
   pending_ops: { label: 'Rev. Gerente Operaciones', color: 'bg-agricole-amber-bg text-agricole-amber-text', icon: '🔍' },
   pending_dir: { label: 'Rev. Dirección', color: 'bg-agricole-blue-bg text-agricole-blue-text', icon: '👁️' },

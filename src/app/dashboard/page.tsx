@@ -73,11 +73,8 @@ export default function DashboardPage() {
 
   if (!user) return null
 
-  // Filter SOPs based on role
+  // All users see all SOPs, grouped by department
   let visibleSops = sops
-  if (user.role === 'area_manager') {
-    visibleSops = sops.filter(s => s.department === user.department)
-  }
 
   // Apply filters
   if (filterStatus !== 'all') {
@@ -96,7 +93,7 @@ export default function DashboardPage() {
           <div>
             <h2 className="text-2xl font-serif text-agricole-brown">Dashboard</h2>
             <p className="text-sm text-agricole-gray-warm">
-              {user.role === 'area_manager' ? `SOPs de ${user.department}` : 'Todos los departamentos'}
+              SOPs organizados por área
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -157,36 +154,55 @@ export default function DashboardPage() {
                 ))}
               </select>
 
-              {user.role !== 'area_manager' && (
-                <select
-                  value={filterDept}
-                  onChange={e => setFilterDept(e.target.value)}
-                  className="px-3 py-1.5 rounded-lg border border-agricole-beige text-sm bg-white focus:outline-none focus:ring-2 focus:ring-agricole-olive/30"
-                >
-                  <option value="all">Todos los departamentos</option>
-                  {DEPARTMENTS.map(d => (
-                    <option key={d} value={d}>{d}</option>
-                  ))}
-                </select>
-              )}
+              <select
+                value={filterDept}
+                onChange={e => setFilterDept(e.target.value)}
+                className="px-3 py-1.5 rounded-lg border border-agricole-beige text-sm bg-white focus:outline-none focus:ring-2 focus:ring-agricole-olive/30"
+              >
+                <option value="all">Todos los departamentos</option>
+                {DEPARTMENTS.map(d => (
+                  <option key={d} value={d}>{d}</option>
+                ))}
+              </select>
             </div>
 
-            {/* SOP List */}
-            <div className="space-y-3">
-              {visibleSops.length === 0 ? (
-                <div className="text-center py-12 text-agricole-gray-warm">
-                  No hay SOPs que mostrar
-                </div>
-              ) : (
-                visibleSops.map(sop => (
-                  <SOPCard
-                    key={sop.id}
-                    sop={sop}
-                    authorTitle={users[sop.author_id]?.title}
-                  />
-                ))
-              )}
-            </div>
+            {/* SOP List grouped by department */}
+            {visibleSops.length === 0 ? (
+              <div className="text-center py-12 text-agricole-gray-warm">
+                No hay SOPs que mostrar
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {Object.entries(
+                  visibleSops.reduce((groups, sop) => {
+                    const dept = sop.department
+                    if (!groups[dept]) groups[dept] = []
+                    groups[dept].push(sop)
+                    return groups
+                  }, {} as Record<string, SOP[]>)
+                )
+                  .sort(([a], [b]) => a.localeCompare(b))
+                  .map(([dept, deptSops]) => (
+                    <div key={dept}>
+                      <div className="flex items-center gap-2 mb-3">
+                        <h3 className="text-sm font-semibold text-agricole-brown">{dept}</h3>
+                        <span className="text-xs text-agricole-gray-warm bg-agricole-beige px-2 py-0.5 rounded-full">
+                          {deptSops.length} SOP{deptSops.length !== 1 ? 's' : ''}
+                        </span>
+                      </div>
+                      <div className="space-y-2">
+                        {deptSops.map(sop => (
+                          <SOPCard
+                            key={sop.id}
+                            sop={sop}
+                            authorTitle={users[sop.author_id]?.title}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            )}
           </>
         )}
       </main>
