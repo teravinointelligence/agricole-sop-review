@@ -69,7 +69,7 @@ export default function Chatbot() {
     } else {
       addMsg('bot', 'Hola! Soy el asistente de Manuales SOP de Agricole. Para comenzar, necesito verificar tu identidad.')
       setTimeout(() => {
-        addMsg('bot', '¿Cuál es tu correo electrónico?')
+        addMsg('bot', '¿Cuál es tu usuario o correo electrónico?')
         setStep('ask_email')
       }, 800)
       // Load users for validation
@@ -87,21 +87,29 @@ export default function Chatbot() {
 
     switch (step) {
       case 'ask_email': {
-        const found = allUsers.find(u => u.email?.toLowerCase() === text.toLowerCase())
+        const input = text.toLowerCase().trim()
+        const found = allUsers.find(u =>
+          (u as any).username?.toLowerCase() === input ||
+          u.email?.toLowerCase() === input
+        )
         if (found) {
-          setPendingEmail(text)
+          setPendingEmail(input)
           setTimeout(() => {
             addMsg('bot', `Encontré tu perfil: ${found.avatar} ${found.title}. Ingresa tu contraseña:`)
             setStep('ask_password')
           }, 500)
         } else {
-          addMsg('bot', 'No encontré ese correo en el sistema. Verifica e intenta de nuevo. Los correos terminan en @agricole.mx')
+          addMsg('bot', 'No encontré ese usuario en el sistema. Intenta con tu nombre de usuario o correo @agricole.mx')
         }
         break
       }
 
       case 'ask_password': {
-        const found = allUsers.find(u => u.email?.toLowerCase() === pendingEmail.toLowerCase())
+        const input2 = pendingEmail.toLowerCase().trim()
+        const found = allUsers.find(u =>
+          (u as any).username?.toLowerCase() === input2 ||
+          u.email?.toLowerCase() === input2
+        )
         if (found && text === '1234') {
           setUser(found)
           setTimeout(() => {

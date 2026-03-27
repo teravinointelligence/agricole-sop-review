@@ -42,33 +42,38 @@ export default function LoginPage() {
     setAuthLoading(true)
 
     const supabase = createClient()
-    const { data } = await supabase
+    const input = email.toLowerCase().trim()
+
+    // Try finding by username first, then by email
+    let { data } = await supabase
       .from('users')
       .select('*')
-      .eq('email', email.toLowerCase().trim())
+      .eq('username', input)
       .single()
 
     if (!data) {
-      setError('Correo no encontrado en el sistema')
+      const res = await supabase
+        .from('users')
+        .select('*')
+        .eq('email', input)
+        .single()
+      data = res.data
+    }
+
+    if (!data) {
+      setError('Usuario o correo no encontrado en el sistema')
       setAuthLoading(false)
       return
     }
 
-    // Check password (stored in users table)
-    const { data: pwCheck } = await supabase
-      .from('users')
-      .select('*')
-      .eq('email', email.toLowerCase().trim())
-      .eq('password', password)
-      .single()
-
-    if (!pwCheck) {
+    // Check password
+    if (data.password !== password) {
       setError('Contraseña incorrecta')
       setAuthLoading(false)
       return
     }
 
-    setUser(pwCheck)
+    setUser(data)
     router.push('/dashboard')
   }
 
@@ -122,12 +127,12 @@ export default function LoginPage() {
 
           <form onSubmit={handleCredentialLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-agricole-brown mb-1.5">Correo electrónico</label>
+              <label className="block text-xs font-medium text-agricole-brown mb-1.5">Usuario o correo electrónico</label>
               <input
-                type="email"
+                type="text"
                 value={email}
                 onChange={e => { setEmail(e.target.value); setError('') }}
-                placeholder="tu@agricole.mx"
+                placeholder="liz"
                 className="w-full px-4 py-2.5 rounded-lg border border-agricole-beige focus:outline-none focus:ring-2 focus:ring-agricole-olive/30 focus:border-agricole-olive text-sm"
                 required
               />
