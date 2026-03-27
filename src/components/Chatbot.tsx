@@ -219,7 +219,7 @@ export default function Chatbot() {
       case 'all_sops': {
         const { data } = await supabase.from('sops').select('*').order('department').order('title')
         setSops(data || [])
-        const depts = [...new Set(data?.map(s => s.department) || [])]
+        const depts = Array.from(new Set(data?.map(s => s.department) || []))
         addMsg('bot', `Hay ${data?.length || 0} SOPs en ${depts.length} departamentos. Selecciona un departamento:`,
           depts.map(d => ({ label: d, value: `dept_${d}` }))
         )
