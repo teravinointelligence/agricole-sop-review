@@ -3,9 +3,16 @@
 import { useUser } from './UserProvider'
 import { ROLE_CONFIG } from '@/lib/constants'
 import NotificationBell from './NotificationBell'
+import { useEffect, useState } from 'react'
 
 export default function Header() {
   const { user, logout } = useUser()
+  const [isReadOnly, setIsReadOnly] = useState(false)
+
+  useEffect(() => {
+    setIsReadOnly(localStorage.getItem('agricole_readonly') === 'true')
+  }, [])
+
   if (!user) return null
 
   const roleConfig = ROLE_CONFIG[user.role]
@@ -24,13 +31,19 @@ export default function Header() {
             <div className="text-sm font-medium text-agricole-brown">{user.title}</div>
             <div className="text-xs text-agricole-gray-warm">{user.department || 'Todos los departamentos'}</div>
           </div>
-          <span
-            className="text-xs px-2 py-1 rounded-full border font-medium"
-            style={{ borderColor: roleConfig.color, color: roleConfig.color }}
-          >
-            N{roleConfig.level}
-          </span>
-          <NotificationBell />
+          {isReadOnly ? (
+            <span className="text-xs px-2 py-1 rounded-full border border-gray-300 text-gray-500 font-medium bg-gray-50">
+              Solo Lectura
+            </span>
+          ) : (
+            <span
+              className="text-xs px-2 py-1 rounded-full border font-medium"
+              style={{ borderColor: roleConfig.color, color: roleConfig.color }}
+            >
+              N{roleConfig.level}
+            </span>
+          )}
+          {!isReadOnly && <NotificationBell />}
           <span className="text-xl">{user.avatar}</span>
           <button
             onClick={logout}

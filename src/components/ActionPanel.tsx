@@ -17,6 +17,10 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
   const [showAI, setShowAI] = useState(false)
   const [aiStep, setAiStep] = useState('')
 
+  // Check if read-only employee mode
+  const isReadOnly = typeof window !== 'undefined' && localStorage.getItem('agricole_readonly') === 'true'
+  if (isReadOnly) return null
+
   // Re-authentication state
   const [authenticated, setAuthenticated] = useState(false)
   const [authUser, setAuthUser] = useState('')

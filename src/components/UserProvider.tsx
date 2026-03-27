@@ -40,6 +40,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
 
   const logout = () => {
     setUser(null)
+    localStorage.removeItem('agricole_readonly')
     window.location.href = '/login'
   }
 
