@@ -1,0 +1,120 @@
+export const DEPARTMENTS = [
+  'Administración',
+  'Almacén',
+  'Atención al Cliente',
+  'Calidad',
+  'Cocina del Campo',
+  'Compras',
+  'Finanzas y Contabilidad',
+  'Legal',
+  'Logística y Almacén',
+  'Mantenimiento',
+  'Marketing',
+  'Operaciones',
+  'Producción',
+  'Recursos Humanos',
+  'Seguridad e Higiene',
+  'Tecnología - TI',
+  'Tienda',
+  'Ventas y Comercial',
+] as const
+
+export type Department = (typeof DEPARTMENTS)[number]
+
+// Map department names to Drive folder IDs
+export const DEPARTMENT_DRIVE_FOLDERS: Record<string, string> = {
+  'Administración': '1gjF3ul3nqMS4QQYrHzYwCuidqXam-aLj',
+  'Almacén': '1uYmjLZNVjPCd3wc6IZZriZ9mZb4l8was',
+  'Atención al Cliente': '1DD0aiQ_yjZC2G4FJFIR5qQLTCKSvJGl4',
+  'Calidad': '1VrFFXG7Kcw92dzU15AfSOH5q45Rto3ss',
+  'Cocina del Campo': '1wIdTp7dB1m8tMnbHVAGbHDp6qHnlx6GE',
+  'Compras': '1XV3ePTLxiOgKEi4UGsb6CIVUc2xsWkWy',
+  'Finanzas y Contabilidad': '1LJRsTtqiMdSXtYta6cbqYTKhQIpB_vPo',
+  'Legal': '1VqbIky-hgHSSR9GTa0M5fVMAigjjmRWt',
+  'Logística y Almacén': '1pEYBMMRR1gAVzlndDrt_ol4nsPXN3jLp',
+  'Mantenimiento': '1fRgHFdeN12w2XmnogkrYPAocUe0t__j9',
+  'Marketing': '1kmgk6QuxDdcVyKkbzi2tulJF1onX8Ohl',
+  'Operaciones': '1_AVWzC70xL5nsbx09YPHnMNzZUez4qDN',
+  'Producción': '1AStPKOOpnC7ogK-o-UPKJIq1PkQdtY4F',
+  'Recursos Humanos': '18Ab-S0-8e4jJ3jDi1md57vQJDeDyxKid',
+  'Seguridad e Higiene': '1sw5DA7sib3gkl9kqZzMDyGm7j3_LuoOJ',
+  'Tecnología - TI': '1q_zGYLCF3qeFO5DD7674_X2Xjg_rB3mM',
+  'Tienda': '1NG-KYX_PruuEdfqo6qFpN2s_RsizpXtn',
+  'Ventas y Comercial': '1fvvmZlc2qce65TdLQd93VT9Ipd1JVInG',
+}
+
+export const DRIVE_ROOT_FOLDER = '1m058t_EDEvyoWxX0m4xJWeaVJWSr9bOS'
+
+export const STATUS_CONFIG = {
+  draft: { label: 'Borrador', color: 'bg-gray-100 text-gray-700', icon: '📝' },
+  pending_area: { label: 'Rev. Gerente de Área', color: 'bg-agricole-amber-bg text-agricole-amber-text', icon: '🔍' },
+  pending_ops: { label: 'Rev. Gerente Operaciones', color: 'bg-agricole-amber-bg text-agricole-amber-text', icon: '🔍' },
+  pending_dir: { label: 'Rev. Dirección', color: 'bg-agricole-blue-bg text-agricole-blue-text', icon: '👁️' },
+  approved: { label: 'Aprobado', color: 'bg-agricole-green-bg text-agricole-green-text', icon: '✅' },
+  rejected: { label: 'Rechazado', color: 'bg-agricole-red-bg text-agricole-red-text', icon: '❌' },
+} as const
+
+export type SOPStatus = keyof typeof STATUS_CONFIG
+
+export const ROLE_CONFIG = {
+  area_manager: { label: 'Gerente de Área', level: 1, color: '#5B7A3A' },
+  ops_manager: { label: 'Gerente de Operaciones', level: 2, color: '#856404' },
+  direction: { label: 'Dirección General', level: 3, color: '#004085' },
+} as const
+
+export type UserRole = keyof typeof ROLE_CONFIG
+
+export const STATUS_BORDER_COLORS: Record<SOPStatus, string> = {
+  draft: 'border-l-gray-400',
+  pending_area: 'border-l-yellow-500',
+  pending_ops: 'border-l-yellow-500',
+  pending_dir: 'border-l-blue-500',
+  approved: 'border-l-green-600',
+  rejected: 'border-l-red-500',
+}
+
+export interface User {
+  id: string
+  title: string
+  email: string | null
+  role: UserRole
+  department: string | null
+  avatar: string
+  created_at: string
+}
+
+export interface SOP {
+  id: string
+  title: string
+  department: Department
+  status: SOPStatus
+  version: string
+  drive_link: string | null
+  author_id: string
+  created_at: string
+  updated_at: string
+  author?: User
+  approvals?: Approval[]
+  comments?: Comment[]
+}
+
+export interface Comment {
+  id: string
+  sop_id: string
+  user_id: string
+  text: string
+  action: 'comment' | 'approve' | 'reject'
+  approval_level: number
+  created_at: string
+  user?: User
+}
+
+export interface Approval {
+  id: string
+  sop_id: string
+  user_id: string
+  level: number
+  status: 'approved' | 'rejected'
+  created_at: string
+  user?: User
+}

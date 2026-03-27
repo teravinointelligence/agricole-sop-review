@@ -1,0 +1,43 @@
+'use client'
+
+import { useUser } from './UserProvider'
+import { ROLE_CONFIG } from '@/lib/constants'
+
+export default function Header() {
+  const { user, logout } = useUser()
+  if (!user) return null
+
+  const roleConfig = ROLE_CONFIG[user.role]
+
+  return (
+    <header className="bg-white border-b border-agricole-beige sticky top-0 z-40">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <span className="text-2xl">🌾</span>
+          <div className="h-8 w-px bg-agricole-beige" />
+          <h1 className="text-lg font-serif text-agricole-brown">Manuales SOP</h1>
+        </div>
+
+        <div className="flex items-center gap-4">
+          <div className="text-right hidden sm:block">
+            <div className="text-sm font-medium text-agricole-brown">{user.title}</div>
+            <div className="text-xs text-agricole-gray-warm">{user.department || 'Todos los departamentos'}</div>
+          </div>
+          <span
+            className="text-xs px-2 py-1 rounded-full border font-medium"
+            style={{ borderColor: roleConfig.color, color: roleConfig.color }}
+          >
+            N{roleConfig.level}
+          </span>
+          <span className="text-xl">{user.avatar}</span>
+          <button
+            onClick={logout}
+            className="text-xs text-agricole-gray-warm hover:text-agricole-brown transition-colors"
+          >
+            Salir
+          </button>
+        </div>
+      </div>
+    </header>
+  )
+}
