@@ -93,9 +93,8 @@ export async function POST(req: NextRequest) {
             updated++
           } else {
             // Insert new SOP
-            await supabase.from('sops').insert({
+            const { error: insertErr } = await supabase.from('sops').insert({
               title,
-              code: sopCode,
               department,
               status: 'pending_area',
               version: '0.1',
@@ -104,7 +103,11 @@ export async function POST(req: NextRequest) {
               drive_file_id: file.id,
               drive_mime_type: file.mimeType,
             })
-            added++
+            if (insertErr) {
+              fileNames.push(`⚠️ Error inserting ${file.name}: ${insertErr.message}`)
+            } else {
+              added++
+            }
           }
 
           fileNames.push(file.name)
