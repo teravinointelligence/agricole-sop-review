@@ -38,8 +38,8 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
   const canSubmit = sop.status === 'draft' && sop.author_id === user.id
   const canResubmit = sop.status === 'rejected' && sop.author_id === user.id
 
-  // Ops manager and direction can approve without comment
-  const canApproveWithoutComment = canApprove && (user.role === 'ops_manager' || user.role === 'direction')
+  // All roles can approve without comment for fluid pipeline
+  const canApproveWithoutComment = canApprove
 
   if (!canComment && !canApprove && !canSubmit && !canResubmit) return null
 
@@ -114,11 +114,7 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
   }
 
   async function handleApprove() {
-    // Area managers MUST add a comment; ops_manager and direction can approve without
-    if (user.role === 'area_manager' && !comment.trim()) {
-      alert('Como Gerente de Área, debes agregar un comentario al aprobar')
-      return
-    }
+    // All roles can now approve without a comment for fluid pipeline
 
     setLoading(true)
     const supabase = createClient()
