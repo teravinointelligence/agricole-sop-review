@@ -90,6 +90,8 @@ export interface SOP {
   status: SOPStatus
   version: string
   drive_link: string | null
+  drive_doc_id: string | null
+  drive_folder_id: string | null
   author_id: string
   created_at: string
   updated_at: string
