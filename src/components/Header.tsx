@@ -2,6 +2,7 @@
 
 import { useUser } from './UserProvider'
 import { ROLE_CONFIG } from '@/lib/constants'
+import NotificationBell from './NotificationBell'
 
 export default function Header() {
   const { user, logout } = useUser()
@@ -18,7 +19,7 @@ export default function Header() {
           <h1 className="text-lg font-serif text-agricole-brown">Manuales SOP</h1>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <div className="text-right hidden sm:block">
             <div className="text-sm font-medium text-agricole-brown">{user.title}</div>
             <div className="text-xs text-agricole-gray-warm">{user.department || 'Todos los departamentos'}</div>
@@ -29,6 +30,7 @@ export default function Header() {
           >
             N{roleConfig.level}
           </span>
+          <NotificationBell />
           <span className="text-xl">{user.avatar}</span>
           <button
             onClick={logout}

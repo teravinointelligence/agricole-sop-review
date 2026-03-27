@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import './globals.css'
 import { UserProvider } from '@/components/UserProvider'
+import ChatbotWrapper from '@/components/ChatbotWrapper'
 
 export const metadata: Metadata = {
   title: 'Agricole — Manuales SOP',
@@ -13,6 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen bg-agricole-cream">
         <UserProvider>
           {children}
+          <ChatbotWrapper />
         </UserProvider>
       </body>
     </html>

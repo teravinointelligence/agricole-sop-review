@@ -38,7 +38,29 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
   const canSubmit = sop.status === 'draft' && sop.author_id === user.id
   const canResubmit = sop.status === 'rejected' && sop.author_id === user.id
 
+  // Ops manager and direction can approve without comment
+  const canApproveWithoutComment = canApprove && (user.role === 'ops_manager' || user.role === 'direction')
+
   if (!canComment && !canApprove && !canSubmit && !canResubmit) return null
+
+  async function sendNotification(targetRole: string, message: string) {
+    const supabase = createClient()
+    // Find users with the target role
+    const { data: targetUsers } = await supabase
+      .from('users')
+      .select('id')
+      .eq('role', targetRole)
+
+    if (targetUsers?.length) {
+      const notifications = targetUsers.map(u => ({
+        user_id: u.id,
+        sop_id: sop.id,
+        type: 'approval',
+        message,
+      }))
+      await supabase.from('notifications').insert(notifications)
+    }
+  }
 
   async function handleAddComment() {
     if (!comment.trim()) return
@@ -56,6 +78,12 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
       action: 'comment',
       approval_level: roleConfig.level,
     })
+
+    // Notify Ops Manager when a comment is added
+    await sendNotification('ops_manager', `${user.title} comentó en "${sop.title}": "${comment.trim().substring(0, 60)}..."`)
+
+    // Also notify Direction
+    await sendNotification('direction', `${user.title} comentó en "${sop.title}": "${comment.trim().substring(0, 60)}..."`)
 
     setComment('')
     setCommentType('general')
@@ -86,6 +114,12 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
   }
 
   async function handleApprove() {
+    // Area managers MUST add a comment; ops_manager and direction can approve without
+    if (user.role === 'area_manager' && !comment.trim()) {
+      alert('Como Gerente de Área, debes agregar un comentario al aprobar')
+      return
+    }
+
     setLoading(true)
     const supabase = createClient()
     const level = roleConfig.level
@@ -98,24 +132,28 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
       status: 'approved',
     }, { onConflict: 'sop_id,level' })
 
-    // Insert comment
+    // Insert comment (use provided or default)
     const prefix = commentType === 'agregar' ? '➕ AGREGAR: '
       : commentType === 'quitar' ? '➖ QUITAR: '
       : ''
 
+    const commentText = comment.trim() ? prefix + comment.trim() : 'Aprobado ✓'
+
     await supabase.from('comments').insert({
       sop_id: sop.id,
       user_id: user.id,
-      text: comment.trim() ? prefix + comment.trim() : 'Aprobado',
+      text: commentText,
       action: 'approve',
       approval_level: level,
     })
 
-    // Advance status through pipeline
+    // Advance status through pipeline + send notifications
     if (level === 1) {
       await supabase.from('sops').update({ status: 'pending_ops', updated_at: new Date().toISOString() }).eq('id', sop.id)
+      await sendNotification('ops_manager', `${user.title} aprobó "${sop.title}" — Requiere tu revisión`)
     } else if (level === 2) {
       await supabase.from('sops').update({ status: 'pending_dir', updated_at: new Date().toISOString() }).eq('id', sop.id)
+      await sendNotification('direction', `${user.title} aprobó "${sop.title}" — Requiere aprobación final`)
     } else if (level === 3) {
       // Direction approves → AI integration
       setShowAI(true)
@@ -170,6 +208,9 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
 
     await supabase.from('sops').update({ status: 'rejected', updated_at: new Date().toISOString() }).eq('id', sop.id)
 
+    // Notify area manager about rejection
+    await sendNotification('area_manager', `${user.title} rechazó "${sop.title}": "${comment.trim().substring(0, 60)}..."`)
+
     setComment('')
     setLoading(false)
     onAction()
@@ -220,9 +261,11 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
               </h3>
             </div>
             <p className="text-xs text-agricole-gray-warm mb-3">
-              {roleConfig.level < 3
-                ? 'Agrega comentarios y aprueba para escalar al siguiente nivel'
-                : 'Aprobación final — la IA integrará los comentarios de todos los revisores al documento'}
+              {user.role === 'area_manager'
+                ? 'Agrega comentarios sobre qué agregar o quitar del SOP y aprueba para escalar'
+                : roleConfig.level === 3
+                ? 'Aprobación final — puedes aprobar directamente o agregar comentarios. La IA integrará todo al documento.'
+                : 'Puedes aprobar directamente sin comentario o agregar observaciones antes de escalar'}
             </p>
           </>
         ) : canComment ? (
@@ -247,7 +290,7 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
                   : 'border-agricole-beige text-agricole-gray-warm hover:bg-gray-50'
               }`}
             >
-              ➕ Agregar al SOP
+              + Agregar al SOP
             </button>
             <button
               onClick={() => setCommentType('quitar')}
@@ -257,7 +300,7 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
                   : 'border-agricole-beige text-agricole-gray-warm hover:bg-gray-50'
               }`}
             >
-              ➖ Quitar del SOP
+              - Quitar del SOP
             </button>
             <button
               onClick={() => setCommentType('general')}
@@ -267,7 +310,7 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
                   : 'border-agricole-beige text-agricole-gray-warm hover:bg-gray-50'
               }`}
             >
-              💬 General
+              General
             </button>
           </div>
         )}
@@ -276,7 +319,9 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
           value={comment}
           onChange={e => setComment(e.target.value)}
           placeholder={
-            commentType === 'agregar'
+            canApproveWithoutComment
+              ? 'Comentario opcional — puedes aprobar sin agregar uno...'
+              : commentType === 'agregar'
               ? 'Describe qué sección o contenido se debe agregar al SOP...'
               : commentType === 'quitar'
               ? 'Describe qué sección o contenido se debe quitar o modificar...'
@@ -288,7 +333,7 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
           rows={3}
         />
 
-        <div className="flex gap-3 mt-3">
+        <div className="flex gap-3 mt-3 flex-wrap">
           {/* Submit for review (author only) */}
           {(canSubmit || canResubmit) && (
             <button
@@ -334,14 +379,21 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
                 className="flex-1 px-4 py-2 rounded-lg bg-agricole-olive text-white text-sm font-medium hover:bg-agricole-olive-dark transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {loading ? 'Procesando...' : roleConfig.level === 3 ? (
-                  <><span>🤖</span> Aprobar e Integrar con IA</>
+                  <>🤖 Aprobar e Integrar con IA</>
                 ) : (
-                  <><span>✓</span> Aprobar y Escalar</>
+                  <>✓ Aprobar y Escalar</>
                 )}
               </button>
             </>
           )}
         </div>
+
+        {/* Note about optional comment */}
+        {canApproveWithoutComment && (
+          <p className="text-xs text-agricole-gray-warm mt-2 italic">
+            Puedes aprobar directamente sin agregar comentario.
+          </p>
+        )}
       </div>
     </div>
   )

@@ -9,8 +9,14 @@ import { createClient } from '@/lib/supabase/client'
 export default function LoginPage() {
   const { user, setUser } = useUser()
   const router = useRouter()
+  const [mode, setMode] = useState<'select' | 'credentials'>('select')
   const [users, setUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
+  // Credentials mode
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [authLoading, setAuthLoading] = useState(false)
 
   useEffect(() => {
     if (user) {
@@ -28,6 +34,42 @@ export default function LoginPage() {
       .order('role')
     setUsers(data || [])
     setLoading(false)
+  }
+
+  async function handleCredentialLogin(e: React.FormEvent) {
+    e.preventDefault()
+    setError('')
+    setAuthLoading(true)
+
+    const supabase = createClient()
+    const { data } = await supabase
+      .from('users')
+      .select('*')
+      .eq('email', email.toLowerCase().trim())
+      .single()
+
+    if (!data) {
+      setError('Correo no encontrado en el sistema')
+      setAuthLoading(false)
+      return
+    }
+
+    // Check password (stored in users table)
+    const { data: pwCheck } = await supabase
+      .from('users')
+      .select('*')
+      .eq('email', email.toLowerCase().trim())
+      .eq('password', password)
+      .single()
+
+    if (!pwCheck) {
+      setError('Contraseña incorrecta')
+      setAuthLoading(false)
+      return
+    }
+
+    setUser(pwCheck)
+    router.push('/dashboard')
   }
 
   function handleSelect(u: User) {
@@ -49,40 +91,113 @@ export default function LoginPage() {
         <p className="text-agricole-gray-warm text-sm">Tienda de Campo — Manuales SOP</p>
       </div>
 
-      <div className="w-full max-w-3xl bg-white rounded-2xl shadow-lg p-8 animate-fade-up">
-        <h2 className="text-xl font-serif text-agricole-brown mb-1">Selecciona tu perfil</h2>
-        <p className="text-sm text-agricole-gray-warm mb-6">Haz clic en tu puesto para ingresar al sistema</p>
-
-        {loading ? (
-          <div className="text-center py-8 text-agricole-gray-warm">Cargando perfiles...</div>
-        ) : (
-          <div className="space-y-6">
-            {/* Direction + Ops */}
-            <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-agricole-gray-warm mb-3">
-                Dirección y Operaciones
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {[...grouped.direction, ...grouped.ops_manager].map(u => (
-                  <UserCard key={u.id} user={u} onClick={() => handleSelect(u)} />
-                ))}
-              </div>
-            </div>
-
-            {/* Area Managers */}
-            <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-agricole-gray-warm mb-3">
-                Gerentes de Área
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {grouped.area_manager.map(u => (
-                  <UserCard key={u.id} user={u} onClick={() => handleSelect(u)} />
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
+      {/* Toggle between modes */}
+      <div className="flex gap-2 mb-6">
+        <button
+          onClick={() => setMode('credentials')}
+          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+            mode === 'credentials'
+              ? 'bg-agricole-olive text-white'
+              : 'bg-white border border-agricole-beige text-agricole-gray-warm hover:bg-gray-50'
+          }`}
+        >
+          🔐 Iniciar con Credenciales
+        </button>
+        <button
+          onClick={() => setMode('select')}
+          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+            mode === 'select'
+              ? 'bg-agricole-olive text-white'
+              : 'bg-white border border-agricole-beige text-agricole-gray-warm hover:bg-gray-50'
+          }`}
+        >
+          👤 Seleccionar Perfil
+        </button>
       </div>
+
+      {mode === 'credentials' ? (
+        <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-8 animate-fade-up">
+          <h2 className="text-xl font-serif text-agricole-brown mb-1">Iniciar Sesión</h2>
+          <p className="text-sm text-agricole-gray-warm mb-6">Ingresa tus credenciales para acceder al sistema</p>
+
+          <form onSubmit={handleCredentialLogin} className="space-y-4">
+            <div>
+              <label className="block text-xs font-medium text-agricole-brown mb-1.5">Correo electrónico</label>
+              <input
+                type="email"
+                value={email}
+                onChange={e => { setEmail(e.target.value); setError('') }}
+                placeholder="tu@agricole.mx"
+                className="w-full px-4 py-2.5 rounded-lg border border-agricole-beige focus:outline-none focus:ring-2 focus:ring-agricole-olive/30 focus:border-agricole-olive text-sm"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-agricole-brown mb-1.5">Contraseña</label>
+              <input
+                type="password"
+                value={password}
+                onChange={e => { setPassword(e.target.value); setError('') }}
+                placeholder="••••••••"
+                className="w-full px-4 py-2.5 rounded-lg border border-agricole-beige focus:outline-none focus:ring-2 focus:ring-agricole-olive/30 focus:border-agricole-olive text-sm"
+                required
+              />
+            </div>
+
+            {error && (
+              <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-2.5 text-sm text-red-700">
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={authLoading}
+              className="w-full px-4 py-2.5 rounded-lg bg-agricole-olive text-white font-medium text-sm hover:bg-agricole-olive-dark transition-colors disabled:opacity-50"
+            >
+              {authLoading ? 'Verificando...' : 'Ingresar'}
+            </button>
+          </form>
+
+          <p className="text-xs text-agricole-gray-warm text-center mt-4">
+            Contraseña por defecto: <span className="font-mono bg-gray-100 px-1.5 py-0.5 rounded">1234</span>
+          </p>
+        </div>
+      ) : (
+        <div className="w-full max-w-3xl bg-white rounded-2xl shadow-lg p-8 animate-fade-up">
+          <h2 className="text-xl font-serif text-agricole-brown mb-1">Selecciona tu perfil</h2>
+          <p className="text-sm text-agricole-gray-warm mb-6">Acceso rápido — Haz clic en tu puesto para ingresar</p>
+
+          {loading ? (
+            <div className="text-center py-8 text-agricole-gray-warm">Cargando perfiles...</div>
+          ) : (
+            <div className="space-y-6">
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-agricole-gray-warm mb-3">
+                  Dirección y Operaciones
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {[...grouped.direction, ...grouped.ops_manager].map(u => (
+                    <UserCard key={u.id} user={u} onClick={() => handleSelect(u)} />
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-agricole-gray-warm mb-3">
+                  Gerentes de Área
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {grouped.area_manager.map(u => (
+                    <UserCard key={u.id} user={u} onClick={() => handleSelect(u)} />
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }
