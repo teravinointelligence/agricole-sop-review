@@ -59,13 +59,28 @@ export async function POST(req: NextRequest) {
           const title = file.name.replace(/\.(docx?|xlsx?|pdf|gsheet|gdoc)$/i, '').trim()
           const sopCode = generateSopCode(file.name, department)
 
-          // Check if SOP already exists by drive_file_id or title+department
-          const { data: existing } = await supabase
+          // Check if SOP already exists by drive_file_id first
+          let existing: any = null
+          const { data: byFileId } = await supabase
             .from('sops')
             .select('id, drive_file_id')
-            .or(`drive_file_id.eq.${file.id},and(title.eq.${title},department.eq.${department})`)
+            .eq('drive_file_id', file.id)
             .limit(1)
-            .single()
+            .maybeSingle()
+
+          if (byFileId) {
+            existing = byFileId
+          } else {
+            // Then try by title + department
+            const { data: byTitle } = await supabase
+              .from('sops')
+              .select('id, drive_file_id')
+              .eq('title', title)
+              .eq('department', department)
+              .limit(1)
+              .maybeSingle()
+            existing = byTitle
+          }
 
           if (existing) {
             // Update existing - refresh link and modified time
