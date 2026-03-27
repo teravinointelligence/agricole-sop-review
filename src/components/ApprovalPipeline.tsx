@@ -35,7 +35,7 @@ export default function ApprovalPipeline({ approvals, status }: Props) {
             )}
             <div className="flex flex-col items-center gap-1">
               <div
-                className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold border-2 transition-all ${
+                className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold border-2 transition-all ${
                   state === 'approved'
                     ? 'bg-agricole-green-bg border-green-600 text-green-700'
                     : state === 'rejected'
@@ -47,7 +47,7 @@ export default function ApprovalPipeline({ approvals, status }: Props) {
               >
                 {state === 'approved' ? '✓' : state === 'rejected' ? '✗' : state === 'current' ? '…' : lvl.level}
               </div>
-              <span className="text-[10px] text-agricole-gray-warm text-center max-w-[80px] leading-tight">
+              <span className="text-[9px] sm:text-[10px] text-agricole-gray-warm text-center max-w-[60px] sm:max-w-[80px] leading-tight">
                 {lvl.label}
               </span>
               {approval && (

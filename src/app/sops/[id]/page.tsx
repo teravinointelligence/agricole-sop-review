@@ -98,7 +98,7 @@ export default function SOPDetailPage() {
     <div className="min-h-screen bg-agricole-cream">
       <Header />
 
-      <main className="max-w-[1600px] mx-auto px-4 sm:px-6 py-4">
+      <main className="max-w-[1600px] mx-auto px-3 sm:px-6 py-3 sm:py-4">
         {/* Top bar */}
         <div className="flex items-center justify-between mb-4">
           <button
@@ -181,14 +181,14 @@ export default function SOPDetailPage() {
             {/* RIGHT: Review Panel */}
             <div className="flex-1 min-w-0 space-y-4">
               {/* Header Card */}
-              <div className="bg-white rounded-xl border border-agricole-beige p-4">
-                <div className="flex items-start justify-between gap-3 mb-2">
-                  <div>
+              <div className="bg-white rounded-xl border border-agricole-beige p-3 sm:p-4">
+                <div className="flex items-start justify-between gap-2 sm:gap-3 mb-2">
+                  <div className="min-w-0">
                     <StatusBadge status={sop.status} />
-                    <h1 className="text-lg font-serif text-agricole-brown mt-1.5">{sop.title}</h1>
-                    <p className="text-xs text-agricole-gray-warm mt-0.5">{sop.department}</p>
+                    <h1 className="text-sm sm:text-lg font-serif text-agricole-brown mt-1.5 break-words">{sop.title}</h1>
+                    <p className="text-[10px] sm:text-xs text-agricole-gray-warm mt-0.5">{sop.department}</p>
                   </div>
-                  <div className="text-right text-xs text-agricole-gray-warm shrink-0">
+                  <div className="text-right text-[10px] sm:text-xs text-agricole-gray-warm shrink-0">
                     <div>v<span className="font-medium text-agricole-brown">{sop.version}</span></div>
                     <div className="mt-0.5">{author?.title || '...'}</div>
                     <div className="mt-0.5">

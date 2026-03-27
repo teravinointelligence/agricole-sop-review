@@ -55,18 +55,18 @@ export default function DepartmentGrid({ sops, selectedDept, onSelectDept }: Pro
   return (
     <div className="space-y-4">
       {/* Summary row */}
-      <div className="grid grid-cols-3 gap-3">
-        <div className="bg-white rounded-xl p-3 border border-agricole-beige text-center">
-          <div className="text-2xl font-bold text-agricole-brown">{totalSops}</div>
-          <div className="text-xs text-agricole-gray-warm">Total SOPs</div>
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div className="bg-white rounded-xl p-2 sm:p-3 border border-agricole-beige text-center">
+          <div className="text-xl sm:text-2xl font-bold text-agricole-brown">{totalSops}</div>
+          <div className="text-[10px] sm:text-xs text-agricole-gray-warm">Total SOPs</div>
         </div>
-        <div className="bg-agricole-amber-bg rounded-xl p-3 border border-agricole-beige text-center">
-          <div className="text-2xl font-bold text-agricole-brown">{totalPending}</div>
-          <div className="text-xs text-agricole-gray-warm">En Revisión</div>
+        <div className="bg-agricole-amber-bg rounded-xl p-2 sm:p-3 border border-agricole-beige text-center">
+          <div className="text-xl sm:text-2xl font-bold text-agricole-brown">{totalPending}</div>
+          <div className="text-[10px] sm:text-xs text-agricole-gray-warm">En Revisión</div>
         </div>
-        <div className="bg-agricole-green-bg rounded-xl p-3 border border-agricole-beige text-center">
-          <div className="text-2xl font-bold text-agricole-brown">{totalApproved}</div>
-          <div className="text-xs text-agricole-gray-warm">Aprobados</div>
+        <div className="bg-agricole-green-bg rounded-xl p-2 sm:p-3 border border-agricole-beige text-center">
+          <div className="text-xl sm:text-2xl font-bold text-agricole-brown">{totalApproved}</div>
+          <div className="text-[10px] sm:text-xs text-agricole-gray-warm">Aprobados</div>
         </div>
       </div>
 
@@ -83,7 +83,7 @@ export default function DepartmentGrid({ sops, selectedDept, onSelectDept }: Pro
             </button>
           )}
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3">
           {departments.map(([dept, stats]) => {
             const isSelected = selectedDept === dept
             const icon = DEPT_ICONS[dept] || '📁'
@@ -92,7 +92,7 @@ export default function DepartmentGrid({ sops, selectedDept, onSelectDept }: Pro
               <button
                 key={dept}
                 onClick={() => onSelectDept(isSelected ? null : dept)}
-                className={`relative p-4 rounded-xl border text-left transition-all hover:shadow-md group ${
+                className={`relative p-3 sm:p-4 rounded-xl border text-left transition-all hover:shadow-md group ${
                   isSelected
                     ? 'border-agricole-olive bg-agricole-olive/5 shadow-md ring-2 ring-agricole-olive/20'
                     : 'border-agricole-beige bg-white hover:border-agricole-olive/50'
