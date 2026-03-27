@@ -106,7 +106,7 @@ export default function LoginPage() {
   }
 
   // Get unique departments that have SOPs (from area_manager users)
-  const departments = [...new Set(users.filter(u => u.department).map(u => u.department!))]
+  const departments = Array.from(new Set(users.filter(u => u.department).map(u => u.department!)))
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-agricole-cream px-4 py-8">
