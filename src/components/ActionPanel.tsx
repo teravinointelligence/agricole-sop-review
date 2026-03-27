@@ -17,42 +17,77 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
   const [showAI, setShowAI] = useState(false)
   const [aiStep, setAiStep] = useState('')
 
+  // Re-authentication state
+  const [authenticated, setAuthenticated] = useState(false)
+  const [authUser, setAuthUser] = useState('')
+  const [authPass, setAuthPass] = useState('')
+  const [authError, setAuthError] = useState('')
+  const [authLoading, setAuthLoading] = useState(false)
+
   const roleConfig = ROLE_CONFIG[user.role]
   const isApproved = sop.status === 'approved'
 
-  // Who can approve at the current stage
-  // Direction can approve at ANY stage (skip pipeline)
-  // Ops manager can approve at pending_ops OR pending_area (skip area manager)
+  // Who can approve
   const canApprove = (() => {
     if (isApproved) return false
     if (user.role === 'direction') return true
-    if (user.role === 'ops_manager' && ['pending_area', 'pending_ops', 'pending_review'].includes(sop.status)) return true
+    if (user.role === 'ops_manager') return !isApproved
     if (user.role === 'area_manager' && (sop.status === 'pending_review' || sop.status === 'pending_area')) {
       return user.department === sop.department
     }
     return false
   })()
 
-  // Anyone can comment on any non-approved SOP (including drafts)
   const canComment = !isApproved
-
-  // Author can submit draft
   const canSubmit = sop.status === 'draft' && sop.author_id === user.id
   const canResubmit = sop.status === 'rejected' && sop.author_id === user.id
-
-  // All roles can approve without comment for fluid pipeline
   const canApproveWithoutComment = canApprove
+
+  // Area managers need re-auth for actions on their own SOPs
+  const needsReAuth = user.role === 'area_manager' && !authenticated
 
   if (!canComment && !canApprove && !canSubmit && !canResubmit) return null
 
+  async function handleReAuth(e: React.FormEvent) {
+    e.preventDefault()
+    setAuthError('')
+    setAuthLoading(true)
+
+    const supabase = createClient()
+    const input = authUser.toLowerCase().trim()
+
+    // Find by username or email
+    let { data } = await supabase.from('users').select('*').eq('username', input).single()
+    if (!data) {
+      const res = await supabase.from('users').select('*').eq('email', input).single()
+      data = res.data
+    }
+
+    if (!data) {
+      setAuthError('Usuario no encontrado')
+      setAuthLoading(false)
+      return
+    }
+
+    if (data.id !== user.id) {
+      setAuthError('Este usuario no coincide con tu sesión')
+      setAuthLoading(false)
+      return
+    }
+
+    if (data.password !== authPass) {
+      setAuthError('Contraseña incorrecta')
+      setAuthLoading(false)
+      return
+    }
+
+    setAuthenticated(true)
+    setAuthLoading(false)
+  }
+
   async function sendNotification(targetRole: string, message: string) {
     const supabase = createClient()
-    // Find users with the target role
-    const { data: targetUsers } = await supabase
-      .from('users')
-      .select('id')
-      .eq('role', targetRole)
-
+    const { data: targetUsers } = await supabase.from('users').select('id').eq('role', targetRole)
     if (targetUsers?.length) {
       const notifications = targetUsers.map(u => ({
         user_id: u.id,
@@ -68,23 +103,13 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
     if (!comment.trim()) return
     setLoading(true)
     const supabase = createClient()
-
-    const prefix = commentType === 'agregar' ? '➕ AGREGAR: '
-      : commentType === 'quitar' ? '➖ QUITAR: '
-      : ''
+    const prefix = commentType === 'agregar' ? '➕ AGREGAR: ' : commentType === 'quitar' ? '➖ QUITAR: ' : ''
 
     await supabase.from('comments').insert({
-      sop_id: sop.id,
-      user_id: user.id,
-      text: prefix + comment.trim(),
-      action: 'comment',
-      approval_level: roleConfig.level,
+      sop_id: sop.id, user_id: user.id,
+      text: prefix + comment.trim(), action: 'comment', approval_level: roleConfig.level,
     })
-
-    // Notify Ops Manager when a comment is added
     await sendNotification('ops_manager', `${user.title} comentó en "${sop.title}": "${comment.trim().substring(0, 60)}..."`)
-
-    // Also notify Direction
     await sendNotification('direction', `${user.title} comentó en "${sop.title}": "${comment.trim().substring(0, 60)}..."`)
 
     setComment('')
@@ -94,21 +119,12 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
   }
 
   async function handleSubmitForReview() {
-    if (!sop.drive_link) {
-      alert('Debe agregar un link de Google Drive antes de enviar a revisión')
-      return
-    }
+    if (!sop.drive_link) { alert('Debe agregar un link de Google Drive antes de enviar a revisión'); return }
     setLoading(true)
     const supabase = createClient()
     await supabase.from('sops').update({ status: 'pending_area', updated_at: new Date().toISOString() }).eq('id', sop.id)
     if (comment.trim()) {
-      await supabase.from('comments').insert({
-        sop_id: sop.id,
-        user_id: user.id,
-        text: comment.trim(),
-        action: 'comment',
-        approval_level: 0,
-      })
+      await supabase.from('comments').insert({ sop_id: sop.id, user_id: user.id, text: comment.trim(), action: 'comment', approval_level: 0 })
     }
     setComment('')
     setLoading(false)
@@ -116,50 +132,24 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
   }
 
   async function handleApprove() {
-    // All roles can now approve without a comment for fluid pipeline
-
     setLoading(true)
     const supabase = createClient()
     const level = roleConfig.level
 
-    // Insert approval
     await supabase.from('approvals').upsert({
-      sop_id: sop.id,
-      user_id: user.id,
-      level,
-      status: 'approved',
+      sop_id: sop.id, user_id: user.id, level, status: 'approved',
     }, { onConflict: 'sop_id,level' })
 
-    // Insert comment (use provided or default)
-    const prefix = commentType === 'agregar' ? '➕ AGREGAR: '
-      : commentType === 'quitar' ? '➖ QUITAR: '
-      : ''
-
+    const prefix = commentType === 'agregar' ? '➕ AGREGAR: ' : commentType === 'quitar' ? '➖ QUITAR: ' : ''
     const commentText = comment.trim() ? prefix + comment.trim() : 'Aprobado ✓'
 
     await supabase.from('comments').insert({
-      sop_id: sop.id,
-      user_id: user.id,
-      text: commentText,
-      action: 'approve',
-      approval_level: level,
+      sop_id: sop.id, user_id: user.id, text: commentText, action: 'approve', approval_level: level,
     })
 
-    // Advance status through pipeline + send notifications
-    // Direction (level 3) always goes straight to final approval with AI
-    // Ops Manager (level 2) skips to pending_dir
-    // Area Manager (level 1) advances to pending_ops
+    // Pipeline advancement
     if (level === 3) {
-      // Direction approves → AI integration (final)
-      // handled below in the level === 3 block
-    } else if (level === 2) {
-      await supabase.from('sops').update({ status: 'pending_dir', updated_at: new Date().toISOString() }).eq('id', sop.id)
-      await sendNotification('direction', `${user.title} aprobó "${sop.title}" — Requiere aprobación final`)
-    } else if (level === 1) {
-      await supabase.from('sops').update({ status: 'pending_ops', updated_at: new Date().toISOString() }).eq('id', sop.id)
-      await sendNotification('ops_manager', `${user.title} aprobó "${sop.title}" — Requiere tu revisión`)
-    } else if (level === 3) {
-      // Direction approves → AI integration
+      // Direction → final AI integration
       setShowAI(true)
       setAiStep('Analizando comentarios de todos los revisores...')
       await new Promise(r => setTimeout(r, 1500))
@@ -173,11 +163,15 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
       const parts = sop.version.split('.')
       const newVersion = `${parseInt(parts[0] || '0') + 1}.0`
       await supabase.from('sops').update({
-        status: 'approved',
-        version: newVersion,
-        updated_at: new Date().toISOString(),
+        status: 'approved', version: newVersion, updated_at: new Date().toISOString(),
       }).eq('id', sop.id)
       setShowAI(false)
+    } else if (level === 2) {
+      await supabase.from('sops').update({ status: 'pending_dir', updated_at: new Date().toISOString() }).eq('id', sop.id)
+      await sendNotification('direction', `${user.title} aprobó "${sop.title}" — Requiere aprobación final`)
+    } else if (level === 1) {
+      await supabase.from('sops').update({ status: 'pending_ops', updated_at: new Date().toISOString() }).eq('id', sop.id)
+      await sendNotification('ops_manager', `${user.title} aprobó "${sop.title}" — Requiere tu revisión`)
     }
 
     setComment('')
@@ -187,32 +181,19 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
   }
 
   async function handleReject() {
-    if (!comment.trim()) {
-      alert('Debe incluir un comentario al rechazar')
-      return
-    }
+    if (!comment.trim()) { alert('Debe incluir un comentario al rechazar'); return }
     setLoading(true)
     const supabase = createClient()
-    const level = roleConfig.level
 
     await supabase.from('approvals').upsert({
-      sop_id: sop.id,
-      user_id: user.id,
-      level,
-      status: 'rejected',
+      sop_id: sop.id, user_id: user.id, level: roleConfig.level, status: 'rejected',
     }, { onConflict: 'sop_id,level' })
 
     await supabase.from('comments').insert({
-      sop_id: sop.id,
-      user_id: user.id,
-      text: comment.trim(),
-      action: 'reject',
-      approval_level: level,
+      sop_id: sop.id, user_id: user.id, text: comment.trim(), action: 'reject', approval_level: roleConfig.level,
     })
 
     await supabase.from('sops').update({ status: 'rejected', updated_at: new Date().toISOString() }).eq('id', sop.id)
-
-    // Notify area manager about rejection
     await sendNotification('area_manager', `${user.title} rechazó "${sop.title}": "${comment.trim().substring(0, 60)}..."`)
 
     setComment('')
@@ -231,50 +212,95 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
           <div className="w-full bg-agricole-beige rounded-full h-2 overflow-hidden">
             <div className="bg-agricole-olive h-2 rounded-full" style={{ animation: 'loading 6s ease-in-out forwards' }} />
           </div>
-          <div className="mt-4 text-xs text-agricole-gray-warm">
-            La IA integra las sugerencias de todos los revisores al documento
-          </div>
+          <div className="mt-4 text-xs text-agricole-gray-warm">La IA integra las sugerencias al documento</div>
           <style>{`@keyframes loading { 0%{width:0} 25%{width:25%} 50%{width:55%} 75%{width:80%} 100%{width:100%} }`}</style>
         </div>
       </div>
     )
   }
 
-  // Level labels
-  const levelLabels: Record<number, string> = {
-    1: 'Gerente de Área',
-    2: 'Gerente de Operaciones',
-    3: 'Dirección General',
+  const levelLabels: Record<number, string> = { 1: 'Gerente de Área', 2: 'Gerente de Operaciones', 3: 'Dirección General' }
+
+  // RE-AUTHENTICATION GATE for area managers
+  if (needsReAuth) {
+    return (
+      <div className="bg-white rounded-xl border border-agricole-beige p-5">
+        <div className="flex items-center gap-2 mb-3">
+          <svg className="w-5 h-5 text-agricole-olive" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <h3 className="text-sm font-semibold text-agricole-brown">Verificación de Identidad</h3>
+        </div>
+        <p className="text-xs text-agricole-gray-warm mb-4">
+          Para comentar o solicitar modificaciones, ingresa tus credenciales.
+        </p>
+        <form onSubmit={handleReAuth} className="space-y-3">
+          <input
+            type="text"
+            value={authUser}
+            onChange={e => { setAuthUser(e.target.value); setAuthError('') }}
+            placeholder="Usuario"
+            className="w-full px-3 py-2 rounded-lg border border-agricole-beige text-sm focus:outline-none focus:ring-2 focus:ring-agricole-olive/30"
+            autoComplete="off"
+          />
+          <input
+            type="password"
+            value={authPass}
+            onChange={e => { setAuthPass(e.target.value); setAuthError('') }}
+            placeholder="Contraseña"
+            className="w-full px-3 py-2 rounded-lg border border-agricole-beige text-sm focus:outline-none focus:ring-2 focus:ring-agricole-olive/30"
+          />
+          {authError && (
+            <div className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{authError}</div>
+          )}
+          <button
+            type="submit"
+            disabled={authLoading || !authUser.trim() || !authPass.trim()}
+            className="w-full px-4 py-2 rounded-lg bg-agricole-olive text-white text-sm font-medium hover:bg-agricole-olive-dark transition-colors disabled:opacity-50"
+          >
+            {authLoading ? 'Verificando...' : 'Verificar y Continuar'}
+          </button>
+        </form>
+      </div>
+    )
   }
 
   return (
     <div className="space-y-4">
-      {/* Comment + Approve panel */}
       <div className="bg-white rounded-xl border border-agricole-beige p-4">
         {canApprove ? (
           <>
             <div className="flex items-center gap-2 mb-1">
-              <div
-                className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white"
-                style={{ backgroundColor: roleConfig.color }}
-              >
+              <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white" style={{ backgroundColor: roleConfig.color }}>
                 {roleConfig.level}
               </div>
               <h3 className="text-sm font-semibold text-agricole-brown">
                 Revisión — {levelLabels[roleConfig.level]}
               </h3>
+              {user.role === 'area_manager' && authenticated && (
+                <span className="text-[10px] bg-green-50 text-green-700 border border-green-200 px-2 py-0.5 rounded-full ml-auto">
+                  Verificado ✓
+                </span>
+              )}
             </div>
             <p className="text-xs text-agricole-gray-warm mb-3">
               {user.role === 'area_manager'
                 ? 'Agrega comentarios sobre qué agregar o quitar del SOP y aprueba para escalar'
                 : roleConfig.level === 3
-                ? 'Aprobación final — puedes aprobar directamente o agregar comentarios. La IA integrará todo al documento.'
-                : 'Puedes aprobar directamente sin comentario o agregar observaciones antes de escalar'}
+                ? 'Aprobación final — puedes aprobar directamente. La IA integrará todo al documento.'
+                : 'Puedes aprobar directamente o agregar observaciones antes de escalar'}
             </p>
           </>
         ) : canComment ? (
           <>
-            <h3 className="text-sm font-semibold text-agricole-brown mb-1">Agregar Comentario</h3>
+            <div className="flex items-center gap-2 mb-1">
+              <h3 className="text-sm font-semibold text-agricole-brown">Agregar Comentario</h3>
+              {user.role === 'area_manager' && authenticated && (
+                <span className="text-[10px] bg-green-50 text-green-700 border border-green-200 px-2 py-0.5 rounded-full ml-auto">
+                  Verificado ✓
+                </span>
+              )}
+            </div>
             <p className="text-xs text-agricole-gray-warm mb-3">
               Sugiere cambios al SOP. Los comentarios serán integrados por IA al momento de la aprobación final.
             </p>
@@ -286,117 +312,67 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
         {/* Comment type selector */}
         {(canComment || canApprove) && (
           <div className="flex gap-2 mb-3">
-            <button
-              onClick={() => setCommentType('agregar')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                commentType === 'agregar'
-                  ? 'bg-green-50 border-green-300 text-green-700'
-                  : 'border-agricole-beige text-agricole-gray-warm hover:bg-gray-50'
-              }`}
-            >
-              + Agregar al SOP
-            </button>
-            <button
-              onClick={() => setCommentType('quitar')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                commentType === 'quitar'
-                  ? 'bg-red-50 border-red-300 text-red-700'
-                  : 'border-agricole-beige text-agricole-gray-warm hover:bg-gray-50'
-              }`}
-            >
-              - Quitar del SOP
-            </button>
-            <button
-              onClick={() => setCommentType('general')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                commentType === 'general'
-                  ? 'bg-blue-50 border-blue-300 text-blue-700'
-                  : 'border-agricole-beige text-agricole-gray-warm hover:bg-gray-50'
-              }`}
-            >
-              General
-            </button>
+            {['agregar', 'quitar', 'general'].map(t => (
+              <button
+                key={t}
+                onClick={() => setCommentType(t as any)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                  commentType === t
+                    ? t === 'agregar' ? 'bg-green-50 border-green-300 text-green-700'
+                      : t === 'quitar' ? 'bg-red-50 border-red-300 text-red-700'
+                      : 'bg-blue-50 border-blue-300 text-blue-700'
+                    : 'border-agricole-beige text-agricole-gray-warm hover:bg-gray-50'
+                }`}
+              >
+                {t === 'agregar' ? '+ Agregar al SOP' : t === 'quitar' ? '- Quitar del SOP' : 'General'}
+              </button>
+            ))}
           </div>
         )}
 
         <textarea
           value={comment}
           onChange={e => setComment(e.target.value)}
-          placeholder={
-            canApproveWithoutComment
-              ? 'Comentario opcional — puedes aprobar sin agregar uno...'
-              : commentType === 'agregar'
-              ? 'Describe qué sección o contenido se debe agregar al SOP...'
-              : commentType === 'quitar'
-              ? 'Describe qué sección o contenido se debe quitar o modificar...'
-              : canApprove
-              ? 'Comentarios u observaciones (obligatorio al rechazar)...'
-              : 'Escribe tu comentario u observación...'
-          }
-          className="w-full px-3 py-2 rounded-lg border border-agricole-beige focus:outline-none focus:ring-2 focus:ring-agricole-olive/30 focus:border-agricole-olive text-sm resize-none"
+          placeholder={canApproveWithoutComment ? 'Comentario opcional — puedes aprobar sin agregar uno...' : 'Escribe tu comentario u observación...'}
+          className="w-full px-3 py-2 rounded-lg border border-agricole-beige focus:outline-none focus:ring-2 focus:ring-agricole-olive/30 text-sm resize-none"
           rows={3}
         />
 
         <div className="flex gap-3 mt-3 flex-wrap">
-          {/* Submit for review (author only) */}
           {(canSubmit || canResubmit) && (
-            <button
-              onClick={handleSubmitForReview}
-              disabled={loading}
-              className="px-4 py-2 rounded-lg bg-agricole-olive text-white text-sm font-medium hover:bg-agricole-olive-dark transition-colors disabled:opacity-50"
-            >
+            <button onClick={handleSubmitForReview} disabled={loading}
+              className="px-4 py-2 rounded-lg bg-agricole-olive text-white text-sm font-medium hover:bg-agricole-olive-dark transition-colors disabled:opacity-50">
               {loading ? 'Enviando...' : canResubmit ? 'Reenviar a Revisión' : 'Enviar a Revisión'}
             </button>
           )}
 
-          {/* Comment only (non-approvers) */}
           {canComment && !canApprove && (
-            <button
-              onClick={handleAddComment}
-              disabled={loading || !comment.trim()}
-              className="px-4 py-2 rounded-lg border border-agricole-olive text-agricole-olive text-sm font-medium hover:bg-green-50 transition-colors disabled:opacity-50"
-            >
+            <button onClick={handleAddComment} disabled={loading || !comment.trim()}
+              className="px-4 py-2 rounded-lg border border-agricole-olive text-agricole-olive text-sm font-medium hover:bg-green-50 transition-colors disabled:opacity-50">
               Agregar Comentario
             </button>
           )}
 
-          {/* Approve/Reject (current level approver) */}
           {canApprove && (
             <>
-              <button
-                onClick={handleAddComment}
-                disabled={loading || !comment.trim()}
-                className="px-4 py-2 rounded-lg border border-agricole-beige text-agricole-gray-warm text-sm font-medium hover:bg-gray-50 transition-colors disabled:opacity-50"
-              >
+              <button onClick={handleAddComment} disabled={loading || !comment.trim()}
+                className="px-4 py-2 rounded-lg border border-agricole-beige text-agricole-gray-warm text-sm font-medium hover:bg-gray-50 transition-colors disabled:opacity-50">
                 Solo Comentar
               </button>
-              <button
-                onClick={handleReject}
-                disabled={loading}
-                className="px-4 py-2 rounded-lg border border-red-300 text-red-600 text-sm font-medium hover:bg-red-50 transition-colors disabled:opacity-50"
-              >
+              <button onClick={handleReject} disabled={loading}
+                className="px-4 py-2 rounded-lg border border-red-300 text-red-600 text-sm font-medium hover:bg-red-50 transition-colors disabled:opacity-50">
                 Rechazar
               </button>
-              <button
-                onClick={handleApprove}
-                disabled={loading}
-                className="flex-1 px-4 py-2 rounded-lg bg-agricole-olive text-white text-sm font-medium hover:bg-agricole-olive-dark transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                {loading ? 'Procesando...' : roleConfig.level === 3 ? (
-                  <>🤖 Aprobar e Integrar con IA</>
-                ) : (
-                  <>✓ Aprobar y Escalar</>
-                )}
+              <button onClick={handleApprove} disabled={loading}
+                className="flex-1 px-4 py-2 rounded-lg bg-agricole-olive text-white text-sm font-medium hover:bg-agricole-olive-dark transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+                {loading ? 'Procesando...' : roleConfig.level === 3 ? (<>🤖 Aprobar e Integrar con IA</>) : (<>✓ Aprobar y Escalar</>)}
               </button>
             </>
           )}
         </div>
 
-        {/* Note about optional comment */}
         {canApproveWithoutComment && (
-          <p className="text-xs text-agricole-gray-warm mt-2 italic">
-            Puedes aprobar directamente sin agregar comentario.
-          </p>
+          <p className="text-xs text-agricole-gray-warm mt-2 italic">Puedes aprobar directamente sin agregar comentario.</p>
         )}
       </div>
     </div>
