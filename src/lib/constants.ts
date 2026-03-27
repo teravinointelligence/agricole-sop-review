@@ -67,6 +67,7 @@ export type UserRole = keyof typeof ROLE_CONFIG
 
 export const STATUS_BORDER_COLORS: Record<SOPStatus, string> = {
   draft: 'border-l-gray-400',
+  pending_review: 'border-l-yellow-500',
   pending_area: 'border-l-yellow-500',
   pending_ops: 'border-l-yellow-500',
   pending_dir: 'border-l-blue-500',
