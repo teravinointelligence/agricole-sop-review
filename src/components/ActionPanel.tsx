@@ -31,8 +31,8 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
     return false
   })()
 
-  // Anyone can comment on non-approved SOPs
-  const canComment = !isApproved && sop.status !== 'draft'
+  // Anyone can comment on any non-approved SOP (including drafts)
+  const canComment = !isApproved
 
   // Author can submit draft
   const canSubmit = sop.status === 'draft' && sop.author_id === user.id
