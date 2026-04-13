@@ -28,9 +28,11 @@ interface Props {
   sops: SOP[]
   selectedDept: string | null
   onSelectDept: (dept: string | null) => void
+  userDepartment?: string | null
+  isAdmin?: boolean
 }
 
-export default function DepartmentGrid({ sops, selectedDept, onSelectDept }: Props) {
+export default function DepartmentGrid({ sops, selectedDept, onSelectDept, userDepartment, isAdmin }: Props) {
   // Group SOPs by department
   const deptMap: Record<string, { total: number; pending: number; approved: number; rejected: number }> = {}
 
@@ -45,7 +47,12 @@ export default function DepartmentGrid({ sops, selectedDept, onSelectDept }: Pro
     if (s.status === 'rejected') deptMap[dept].rejected++
   })
 
-  const departments = Object.entries(deptMap).sort(([a], [b]) => a.localeCompare(b))
+  const allDepartments = Object.entries(deptMap).sort(([a], [b]) => a.localeCompare(b))
+
+  // Non-admin users only see their own department
+  const departments = (!isAdmin && userDepartment)
+    ? allDepartments.filter(([dept]) => dept === userDepartment)
+    : allDepartments
 
   // Summary stats
   const totalSops = sops.length
@@ -74,7 +81,7 @@ export default function DepartmentGrid({ sops, selectedDept, onSelectDept }: Pro
       <div>
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-semibold text-agricole-brown">Departamentos</h3>
-          {selectedDept && (
+          {selectedDept && isAdmin && (
             <button
               onClick={() => onSelectDept(null)}
               className="text-xs text-agricole-olive hover:underline"

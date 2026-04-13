@@ -22,12 +22,18 @@ export default function DashboardPage() {
   const [syncing, setSyncing] = useState(false)
   const [syncResult, setSyncResult] = useState<{ imported: number; total_found: number } | null>(null)
 
+  const isAdminRole = user?.role === 'direction' || user?.role === 'ops_manager'
+
   useEffect(() => {
     if (!user) {
       router.push('/login')
       return
     }
     loadData()
+    // Auto-seleccionar departamento del usuario si no es admin
+    if (user.department && !isAdminRole) {
+      setSelectedDept(user.department)
+    }
   }, [user])
 
   async function loadData() {
@@ -73,8 +79,11 @@ export default function DashboardPage() {
 
   if (!user) return null
 
-  // Apply filters
+  // Apply filters — area_managers only see their department's SOPs
   let visibleSops = sops
+  if (!isAdminRole && user?.department) {
+    visibleSops = visibleSops.filter(s => s.department === user.department)
+  }
   if (filterStatus !== 'all') {
     visibleSops = visibleSops.filter(s => s.status === filterStatus)
   }
@@ -96,31 +105,33 @@ export default function DashboardPage() {
               SOPs organizados por área
             </p>
           </div>
-          <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              onClick={handleSync}
-              disabled={syncing}
-              className="px-2.5 sm:px-4 py-2 rounded-lg border border-agricole-drive-blue text-agricole-drive-blue text-xs sm:text-sm font-medium hover:bg-blue-50 transition-colors flex items-center gap-1.5 disabled:opacity-50"
-            >
-              {syncing ? (
-                <>
-                  <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" strokeDasharray="30 70" /></svg>
-                  <span className="hidden sm:inline">Sincronizando...</span>
-                </>
-              ) : (
-                <>
-                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M7.71 3.5L1.15 15l4.58 7.5h13.54l4.58-7.5L17.29 3.5H7.71zM14.37 5.5l4.87 8H10.5l-4.87-8h8.74z"/></svg>
-                  <span className="hidden sm:inline">Sincronizar Drive</span>
-                </>
-              )}
-            </button>
-            <button
-              onClick={() => setShowCreate(true)}
-              className="px-2.5 sm:px-4 py-2 rounded-lg bg-agricole-olive text-white text-xs sm:text-sm font-medium hover:bg-agricole-olive-dark transition-colors flex items-center gap-1"
-            >
-              <span>+</span> <span className="hidden sm:inline">Nuevo</span> SOP
-            </button>
-          </div>
+          {isAdminRole && (
+            <div className="flex items-center gap-2 sm:gap-3">
+              <button
+                onClick={handleSync}
+                disabled={syncing}
+                className="px-2.5 sm:px-4 py-2 rounded-lg border border-agricole-drive-blue text-agricole-drive-blue text-xs sm:text-sm font-medium hover:bg-blue-50 transition-colors flex items-center gap-1.5 disabled:opacity-50"
+              >
+                {syncing ? (
+                  <>
+                    <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" strokeDasharray="30 70" /></svg>
+                    <span className="hidden sm:inline">Sincronizando...</span>
+                  </>
+                ) : (
+                  <>
+                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M7.71 3.5L1.15 15l4.58 7.5h13.54l4.58-7.5L17.29 3.5H7.71zM14.37 5.5l4.87 8H10.5l-4.87-8h8.74z"/></svg>
+                    <span className="hidden sm:inline">Sincronizar Drive</span>
+                  </>
+                )}
+              </button>
+              <button
+                onClick={() => setShowCreate(true)}
+                className="px-2.5 sm:px-4 py-2 rounded-lg bg-agricole-olive text-white text-xs sm:text-sm font-medium hover:bg-agricole-olive-dark transition-colors flex items-center gap-1"
+              >
+                <span>+</span> <span className="hidden sm:inline">Nuevo</span> SOP
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Sync result notification */}
@@ -144,6 +155,8 @@ export default function DashboardPage() {
               sops={visibleSops}
               selectedDept={selectedDept}
               onSelectDept={setSelectedDept}
+              userDepartment={user?.department}
+              isAdmin={isAdminRole}
             />
 
             {/* Status filter (only when a department is selected) */}
