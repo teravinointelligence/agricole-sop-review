@@ -11,7 +11,7 @@ import { SOP, User, SOPStatus, DEPARTMENTS, STATUS_CONFIG } from '@/lib/constant
 import { createClient } from '@/lib/supabase/client'
 
 export default function DashboardPage() {
-  const { user } = useUser()
+  const { user, loading: userLoading } = useUser()
   const router = useRouter()
   const [sops, setSops] = useState<SOP[]>([])
   const [users, setUsers] = useState<Record<string, User>>({})
@@ -25,6 +25,7 @@ export default function DashboardPage() {
   const isAdminRole = user?.role === 'direction' || user?.role === 'ops_manager'
 
   useEffect(() => {
+    if (userLoading) return // wait for SSO token processing
     if (!user) {
       router.push('/login')
       return
@@ -34,7 +35,7 @@ export default function DashboardPage() {
     if (user.department && !isAdminRole) {
       setSelectedDept(user.department)
     }
-  }, [user])
+  }, [user, userLoading])
 
   async function loadData() {
     const supabase = createClient()
