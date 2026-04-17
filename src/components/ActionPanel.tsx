@@ -60,27 +60,36 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
     const supabase = createClient()
     const input = authUser.toLowerCase().trim()
 
-    // Find by username or email
-    let { data } = await supabase.from('users').select('*').eq('username', input).single()
-    if (!data) {
-      const res = await supabase.from('users').select('*').eq('email', input).single()
-      data = res.data
+    // Resolve username to email if needed
+    let loginEmail = input
+    if (!input.includes('@')) {
+      const { data: userData } = await supabase.from('users').select('email').eq('username', input).single()
+      if (userData?.email) {
+        loginEmail = userData.email
+      } else {
+        setAuthError('Usuario no encontrado')
+        setAuthLoading(false)
+        return
+      }
     }
 
-    if (!data) {
-      setAuthError('Usuario no encontrado')
+    // Verify via Supabase Auth
+    const { error: authError } = await supabase.auth.signInWithPassword({
+      email: loginEmail,
+      password: authPass,
+    })
+
+    if (authError) {
+      setAuthError(authError.message.includes('Invalid') ? 'Contraseña incorrecta' : authError.message)
       setAuthLoading(false)
       return
     }
 
-    if (data.id !== user.id) {
+    // Verify it's the same user
+    const { data: { user: authUserData } } = await supabase.auth.getUser()
+    if (authUserData?.id !== user.id) {
       setAuthError('Este usuario no coincide con tu sesión')
-      setAuthLoading(false)
-      return
-    }
-
-    if (data.password !== authPass) {
-      setAuthError('Contraseña incorrecta')
+      await supabase.auth.signOut()
       setAuthLoading(false)
       return
     }
@@ -315,12 +324,12 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
 
         {/* Comment type selector */}
         {(canComment || canApprove) && (
-          <div className="flex gap-2 mb-3">
+          <div className="grid grid-cols-3 gap-1.5 mb-3">
             {['agregar', 'quitar', 'general'].map(t => (
               <button
                 key={t}
                 onClick={() => setCommentType(t as any)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                className={`px-2 py-1.5 rounded-lg text-xs font-medium border transition-colors text-center ${
                   commentType === t
                     ? t === 'agregar' ? 'bg-green-50 border-green-300 text-green-700'
                       : t === 'quitar' ? 'bg-red-50 border-red-300 text-red-700'
@@ -328,7 +337,7 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
                     : 'border-agricole-beige text-agricole-gray-warm hover:bg-gray-50'
                 }`}
               >
-                {t === 'agregar' ? '+ Agregar al SOP' : t === 'quitar' ? '- Quitar del SOP' : 'General'}
+                {t === 'agregar' ? '+ Agregar' : t === 'quitar' ? '− Quitar' : 'General'}
               </button>
             ))}
           </div>
@@ -342,17 +351,17 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
           rows={3}
         />
 
-        <div className="flex gap-3 mt-3 flex-wrap">
+        <div className="flex flex-col sm:flex-row gap-2 mt-3">
           {(canSubmit || canResubmit) && (
             <button onClick={handleSubmitForReview} disabled={loading}
-              className="px-4 py-2 rounded-lg bg-agricole-olive text-white text-sm font-medium hover:bg-agricole-olive-dark transition-colors disabled:opacity-50">
+              className="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-agricole-olive text-white text-sm font-medium hover:bg-agricole-olive-dark transition-colors disabled:opacity-50">
               {loading ? 'Enviando...' : canResubmit ? 'Reenviar a Revisión' : 'Enviar a Revisión'}
             </button>
           )}
 
           {canComment && !canApprove && (
             <button onClick={handleAddComment} disabled={loading || !comment.trim()}
-              className="px-4 py-2 rounded-lg border border-agricole-olive text-agricole-olive text-sm font-medium hover:bg-green-50 transition-colors disabled:opacity-50">
+              className="w-full sm:w-auto px-4 py-2.5 rounded-lg border border-agricole-olive text-agricole-olive text-sm font-medium hover:bg-green-50 transition-colors disabled:opacity-50">
               Agregar Comentario
             </button>
           )}
@@ -360,15 +369,15 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
           {canApprove && (
             <>
               <button onClick={handleAddComment} disabled={loading || !comment.trim()}
-                className="px-4 py-2 rounded-lg border border-agricole-beige text-agricole-gray-warm text-sm font-medium hover:bg-gray-50 transition-colors disabled:opacity-50">
+                className="w-full sm:w-auto px-4 py-2.5 rounded-lg border border-agricole-beige text-agricole-gray-warm text-sm font-medium hover:bg-gray-50 transition-colors disabled:opacity-50">
                 Solo Comentar
               </button>
               <button onClick={handleReject} disabled={loading}
-                className="px-4 py-2 rounded-lg border border-red-300 text-red-600 text-sm font-medium hover:bg-red-50 transition-colors disabled:opacity-50">
+                className="w-full sm:w-auto px-4 py-2.5 rounded-lg border border-red-300 text-red-600 text-sm font-medium hover:bg-red-50 transition-colors disabled:opacity-50">
                 Rechazar
               </button>
               <button onClick={handleApprove} disabled={loading}
-                className="flex-1 px-4 py-2 rounded-lg bg-agricole-olive text-white text-sm font-medium hover:bg-agricole-olive-dark transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+                className="w-full px-4 py-2.5 rounded-lg bg-agricole-olive text-white text-sm font-medium hover:bg-agricole-olive-dark transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
                 {loading ? 'Procesando...' : roleConfig.level === 3 ? (<>🤖 Aprobar e Integrar con IA</>) : (<>✓ Aprobar y Escalar</>)}
               </button>
             </>

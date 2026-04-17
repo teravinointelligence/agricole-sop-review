@@ -98,7 +98,7 @@ export default function SOPDetailPage() {
     <div className="min-h-screen bg-agricole-cream">
       <Header />
 
-      <main className="max-w-[1600px] mx-auto px-3 sm:px-6 py-3 sm:py-4">
+      <main className="max-w-[1600px] mx-auto px-3 sm:px-4 lg:px-6 py-3 sm:py-4">
         {/* Top bar */}
         <div className="flex items-center justify-between mb-4">
           <button
@@ -124,37 +124,28 @@ export default function SOPDetailPage() {
           <div className="flex flex-col lg:flex-row gap-4 lg:gap-5">
             {/* LEFT: Document Preview - always visible */}
             <div className="w-full lg:w-1/2 lg:shrink-0">
-              <div className="bg-white rounded-xl border border-agricole-beige overflow-hidden lg:sticky lg:top-20" style={{ height: 'min(calc(100vh - 100px), 600px)' }}>
+              <div className="bg-white rounded-xl border border-agricole-beige overflow-hidden lg:sticky lg:top-20" style={{ height: 'clamp(280px, 50vw, 600px)' }}>
                 {/* Doc header bar */}
-                <div className="bg-agricole-beige/50 px-4 py-2 flex items-center justify-between border-b border-agricole-beige">
-                  <div className="flex items-center gap-2 text-xs text-agricole-brown">
-                    <svg className="w-4 h-4 text-agricole-drive-blue" viewBox="0 0 24 24" fill="currentColor">
+                <div className="bg-agricole-beige/50 px-3 py-2 flex items-center justify-between gap-2 border-b border-agricole-beige">
+                  <div className="flex items-center gap-1.5 text-xs text-agricole-brown min-w-0">
+                    <svg className="w-4 h-4 text-agricole-drive-blue shrink-0" viewBox="0 0 24 24" fill="currentColor">
                       <path d="M7.71 3.5L1.15 15l4.58 7.5h13.54l4.58-7.5L17.29 3.5H7.71zM14.37 5.5l4.87 8H10.5l-4.87-8h8.74z"/>
                     </svg>
                     <span className="font-medium truncate">{sop.title}</span>
                   </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    {/* PDF download - always available */}
+                  <div className="flex items-center gap-2 shrink-0">
                     {pdfUrl && (
-                      <a
-                        href={pdfUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-red-600 text-white text-xs font-medium hover:bg-red-700 transition-colors"
-                      >
-                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <a href={pdfUrl} target="_blank" rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-600 text-white text-xs font-medium hover:bg-red-700 transition-colors">
+                        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                         </svg>
                         PDF
                       </a>
                     )}
-                    <a
-                      href={sop.drive_link!}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs text-agricole-drive-blue hover:underline"
-                    >
-                      Abrir en Drive ↗
+                    <a href={sop.drive_link!} target="_blank" rel="noopener noreferrer"
+                      className="text-xs text-agricole-drive-blue hover:underline whitespace-nowrap">
+                      Drive ↗
                     </a>
                   </div>
                 </div>

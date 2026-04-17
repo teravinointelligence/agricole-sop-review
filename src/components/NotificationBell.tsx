@@ -86,8 +86,8 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 sm:right-0 top-12 w-[calc(100vw-2rem)] sm:w-80 max-w-sm bg-white rounded-xl shadow-2xl border border-agricole-beige z-50 overflow-hidden animate-fade-up">
-          <div className="px-4 py-3 border-b border-agricole-beige flex items-center justify-between">
+        <div className="fixed sm:absolute right-2 sm:right-0 top-auto sm:top-12 bottom-[70px] sm:bottom-auto left-2 sm:left-auto w-auto sm:w-80 max-h-[60vh] sm:max-h-80 bg-white rounded-xl shadow-2xl border border-agricole-beige z-50 overflow-hidden animate-fade-up flex flex-col">
+          <div className="px-4 py-3 border-b border-agricole-beige flex items-center justify-between shrink-0">
             <h3 className="text-sm font-semibold text-agricole-brown">Notificaciones</h3>
             {unreadCount > 0 && (
               <button onClick={markAllRead} className="text-xs text-agricole-olive hover:underline">
@@ -96,7 +96,7 @@ export default function NotificationBell() {
             )}
           </div>
 
-          <div className="max-h-80 overflow-y-auto">
+          <div className="overflow-y-auto flex-1">
             {notifications.length === 0 ? (
               <div className="px-4 py-8 text-center text-sm text-agricole-gray-warm">
                 Sin notificaciones

@@ -44,8 +44,8 @@ export default function CreateSOPModal({ open, onClose, onCreated }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm" onClick={onClose}>
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6 animate-fade-up" onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/30 backdrop-blur-sm" onClick={onClose}>
+      <div className="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl w-full sm:max-w-md p-4 sm:p-6 animate-fade-up pb-safe" onClick={e => e.stopPropagation()}>
         <h2 className="text-xl font-serif text-agricole-brown mb-4">Nuevo SOP</h2>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -88,7 +88,7 @@ export default function CreateSOPModal({ open, onClose, onCreated }: Props) {
             <p className="text-xs text-agricole-gray-warm mt-1">Opcional al crear, requerido antes de enviar a revisión</p>
           </div>
 
-          <div className="flex gap-3 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row gap-2 sm:gap-3 pt-2">
             <button
               type="button"
               onClick={onClose}

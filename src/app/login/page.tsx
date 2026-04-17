@@ -59,16 +59,62 @@ export default function LoginPage() {
     const supabase = createClient()
     const input = email.toLowerCase().trim()
 
-    let { data } = await supabase.from('users').select('*').eq('username', input).single()
-    if (!data) {
-      const res = await supabase.from('users').select('*').eq('email', input).single()
-      data = res.data
+    // Resolve username to email if needed
+    let loginEmail = input
+    if (!input.includes('@')) {
+      const { data: userData } = await supabase
+        .from('users')
+        .select('email')
+        .eq('username', input)
+        .single()
+      if (userData?.email) {
+        loginEmail = userData.email
+      } else {
+        setError('Usuario no encontrado')
+        setAuthLoading(false)
+        return
+      }
     }
 
-    if (!data) { setError('Usuario no encontrado'); setAuthLoading(false); return }
-    if (data.password !== password) { setError('Contraseña incorrecta'); setAuthLoading(false); return }
+    // Authenticate via Supabase Auth
+    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+      email: loginEmail,
+      password,
+    })
 
-    setUser(data)
+    if (authError) {
+      if (authError.message.includes('Invalid login credentials')) {
+        setError('Contraseña incorrecta')
+      } else {
+        setError(authError.message)
+      }
+      setAuthLoading(false)
+      return
+    }
+
+    // Fetch user profile and set in context
+    if (authData.user) {
+      const { data: profile } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', authData.user.id)
+        .single()
+
+      if (!profile) {
+        // Try by email
+        const { data: profileByEmail } = await supabase
+          .from('users')
+          .select('*')
+          .eq('email', loginEmail)
+          .single()
+        if (profileByEmail) {
+          setUser(profileByEmail)
+        }
+      } else {
+        setUser(profile)
+      }
+    }
+
     router.push('/dashboard')
   }
 
@@ -141,7 +187,7 @@ export default function LoginPage() {
       </div>
 
       {mode === 'credentials' ? (
-        <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-8 animate-fade-up">
+        <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-5 sm:p-8 animate-fade-up">
           <h2 className="text-xl font-serif text-agricole-brown mb-1">Iniciar Sesión</h2>
           <p className="text-sm text-agricole-gray-warm mb-6">
             Jefes de área, Operaciones y Dirección
@@ -154,7 +200,7 @@ export default function LoginPage() {
                 type="text"
                 value={email}
                 onChange={e => { setEmail(e.target.value); setError('') }}
-                placeholder="ej. luis, cesar, liz"
+                placeholder="ej. luis o almacen@agricole.mx"
                 className="w-full px-4 py-2.5 rounded-lg border border-agricole-beige focus:outline-none focus:ring-2 focus:ring-agricole-olive/30 focus:border-agricole-olive text-sm"
                 required
               />
@@ -186,12 +232,12 @@ export default function LoginPage() {
 
           <div className="mt-6 pt-4 border-t border-agricole-beige">
             <p className="text-xs text-agricole-gray-warm text-center">
-              Usuarios registrados: <strong>liz</strong> (Dirección), <strong>cesar</strong> (Operaciones), <strong>luis</strong> (Almacén)
+              Usa tu email @agricole.mx o nombre de usuario
             </p>
           </div>
         </div>
       ) : (
-        <div className="w-full max-w-4xl bg-white rounded-2xl shadow-lg p-8 animate-fade-up">
+        <div className="w-full max-w-4xl bg-white rounded-2xl shadow-lg p-4 sm:p-8 animate-fade-up">
           <h2 className="text-xl font-serif text-agricole-brown mb-1">Consulta de SOPs por Área</h2>
           <p className="text-sm text-agricole-gray-warm mb-6">
             Selecciona un departamento para consultar sus manuales. Acceso de solo lectura.

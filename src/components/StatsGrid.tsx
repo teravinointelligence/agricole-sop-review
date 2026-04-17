@@ -16,9 +16,9 @@ export default function StatsGrid({ sops }: { sops: SOP[] }) {
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
       {stats.map(s => (
-        <div key={s.label} className={`${s.bg} rounded-xl p-4 border border-agricole-beige`}>
-          <div className="text-2xl mb-1">{s.icon}</div>
-          <div className="text-2xl font-bold text-agricole-brown">{s.value}</div>
+        <div key={s.label} className={`${s.bg} rounded-xl p-3 sm:p-4 border border-agricole-beige`}>
+          <div className="text-xl sm:text-2xl mb-1">{s.icon}</div>
+          <div className="text-xl sm:text-2xl font-bold text-agricole-brown">{s.value}</div>
           <div className="text-xs text-agricole-gray-warm">{s.label}</div>
         </div>
       ))}
