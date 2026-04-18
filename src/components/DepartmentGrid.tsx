@@ -1,28 +1,7 @@
 'use client'
 
 import { SOP } from '@/lib/constants'
-
-const DEPT_ICONS: Record<string, string> = {
-  'Administración': '🏢',
-  'Almacén': '📦',
-  'Atención al Cliente': '🍽️',
-  'Bar y Cafetería': '🍸',
-  'Calidad': '🔬',
-  'Cocina del Campo': '👨‍🍳',
-  'Compras': '🛒',
-  'Finanzas y Contabilidad': '💰',
-  'Legal': '⚖️',
-  'Logística y Almacén': '🚛',
-  'Mantenimiento': '🔧',
-  'Marketing': '📣',
-  'Operaciones': '⚙️',
-  'Producción': '🏭',
-  'Recursos Humanos': '👥',
-  'Seguridad e Higiene': '🛡️',
-  'Tecnología - TI': '💻',
-  'Tienda': '🏪',
-  'Ventas y Comercial': '📈',
-}
+import { StatCard } from './ui/StatCard'
 
 interface Props {
   sops: SOP[]
@@ -33,131 +12,102 @@ interface Props {
 }
 
 export default function DepartmentGrid({ sops, selectedDept, onSelectDept, userDepartment, isAdmin }: Props) {
-  // Group SOPs by department
   const deptMap: Record<string, { total: number; pending: number; approved: number; rejected: number }> = {}
 
   sops.forEach(s => {
-    const dept = s.department
-    if (!deptMap[dept]) deptMap[dept] = { total: 0, pending: 0, approved: 0, rejected: 0 }
-    deptMap[dept].total++
-    if (['pending_area', 'pending_ops', 'pending_dir', 'pending_review'].includes(s.status)) {
-      deptMap[dept].pending++
-    }
-    if (s.status === 'approved') deptMap[dept].approved++
-    if (s.status === 'rejected') deptMap[dept].rejected++
+    const d = s.department
+    if (!deptMap[d]) deptMap[d] = { total: 0, pending: 0, approved: 0, rejected: 0 }
+    deptMap[d].total++
+    if (['pending_area', 'pending_ops', 'pending_dir', 'pending_review'].includes(s.status)) deptMap[d].pending++
+    if (s.status === 'approved') deptMap[d].approved++
+    if (s.status === 'rejected') deptMap[d].rejected++
   })
 
-  const allDepartments = Object.entries(deptMap).sort(([a], [b]) => a.localeCompare(b))
-
-  // Non-admin users only see their own department
+  const allDepts = Object.entries(deptMap).sort(([a], [b]) => a.localeCompare(b))
   const departments = (!isAdmin && userDepartment)
-    ? allDepartments.filter(([dept]) => dept === userDepartment)
-    : allDepartments
+    ? allDepts.filter(([d]) => d === userDepartment)
+    : allDepts
 
-  // Summary stats
-  const totalSops = sops.length
-  const totalPending = sops.filter(s => ['pending_area', 'pending_ops', 'pending_dir'].includes(s.status)).length
+  const totalSops     = sops.length
+  const totalPending  = sops.filter(s => ['pending_area', 'pending_ops', 'pending_dir'].includes(s.status)).length
   const totalApproved = sops.filter(s => s.status === 'approved').length
 
   return (
-    <div className="space-y-4">
-      {/* Summary row */}
+    <div className="space-y-5 font-ds-sans">
+      {/* KPI row */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <div className="bg-white rounded-xl p-2 sm:p-3 border border-agricole-beige text-center">
-          <div className="text-xl sm:text-2xl font-bold text-agricole-brown">{totalSops}</div>
-          <div className="text-[10px] sm:text-xs text-agricole-gray-warm">Total SOPs</div>
-        </div>
-        <div className="bg-agricole-amber-bg rounded-xl p-2 sm:p-3 border border-agricole-beige text-center">
-          <div className="text-xl sm:text-2xl font-bold text-agricole-brown">{totalPending}</div>
-          <div className="text-[10px] sm:text-xs text-agricole-gray-warm">En Revisión</div>
-        </div>
-        <div className="bg-agricole-green-bg rounded-xl p-2 sm:p-3 border border-agricole-beige text-center">
-          <div className="text-xl sm:text-2xl font-bold text-agricole-brown">{totalApproved}</div>
-          <div className="text-[10px] sm:text-xs text-agricole-gray-warm">Aprobados</div>
-        </div>
+        <StatCard label="Total SOPs" value={totalSops} />
+        <StatCard
+          label="En revisión"
+          value={totalPending}
+          accent={totalPending > 0 ? 'warning' : undefined}
+        />
+        <StatCard
+          label="Aprobados"
+          value={totalApproved}
+          accent={totalApproved > 0 ? 'success' : undefined}
+        />
       </div>
 
-      {/* Department cards grid */}
+      {/* Dept grid */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-semibold text-agricole-brown">Departamentos</h3>
+          <span className="text-ds-13 font-medium text-ds-text-1">Departamentos</span>
           {selectedDept && isAdmin && (
             <button
               onClick={() => onSelectDept(null)}
-              className="text-xs text-agricole-olive hover:underline"
+              className="text-ds-12 text-ds-text-3 hover:text-ds-text-1 transition-colors font-normal"
             >
               ← Ver todos
             </button>
           )}
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3">
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
           {departments.map(([dept, stats]) => {
             const isSelected = selectedDept === dept
-            const icon = DEPT_ICONS[dept] || '📁'
+            const drafted = stats.total - stats.approved - stats.pending - stats.rejected
 
             return (
               <button
                 key={dept}
                 onClick={() => onSelectDept(isSelected ? null : dept)}
-                className={`relative p-3 sm:p-4 rounded-xl border text-left transition-all hover:shadow-md group ${
+                className={`relative p-3 rounded-ds-lg border text-left transition-all ${
                   isSelected
-                    ? 'border-agricole-olive bg-agricole-olive/5 shadow-md ring-2 ring-agricole-olive/20'
-                    : 'border-agricole-beige bg-white hover:border-agricole-olive/50'
+                    ? 'border-ds-success bg-ds-success-bg'
+                    : 'border-ds-line bg-ds-card hover:border-ds-line-hover'
                 }`}
               >
-                {/* Notification bell for pending */}
+                {/* Pending pill */}
                 {stats.pending > 0 && (
-                  <div className="absolute -top-2 -right-2 flex items-center gap-0.5 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-sm">
-                    <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                    </svg>
+                  <span className="absolute top-2 right-2 text-ds-10 font-medium text-ds-warning bg-ds-warning-bg px-1.5 py-0.5 rounded-ds-pill leading-none">
                     {stats.pending}
-                  </div>
+                  </span>
                 )}
 
-                {/* Icon */}
-                <div className="text-2xl mb-2">{icon}</div>
-
-                {/* Name */}
-                <div className="text-xs font-medium text-agricole-brown leading-tight mb-2 line-clamp-2">
+                <p className="text-ds-12 font-medium text-ds-text-1 leading-snug line-clamp-2 mb-2.5 pr-5">
                   {dept}
-                </div>
+                </p>
 
-                {/* Stats row */}
-                <div className="flex items-center gap-2">
-                  <span className="text-lg font-bold text-agricole-brown">{stats.total}</span>
-                  <span className="text-[10px] text-agricole-gray-warm">SOPs</span>
+                <div className="flex items-baseline gap-1">
+                  <span className="text-ds-17 font-medium text-ds-text-1">{stats.total}</span>
+                  <span className="text-ds-10 text-ds-text-3 font-normal">SOPs</span>
                 </div>
 
                 {/* Status bar */}
                 {stats.total > 0 && (
-                  <div className="flex gap-0.5 mt-2 h-1.5 rounded-full overflow-hidden">
+                  <div className="flex mt-2.5 h-1 rounded-ds-pill overflow-hidden bg-ds-secondary">
                     {stats.approved > 0 && (
-                      <div
-                        className="bg-green-500 rounded-full"
-                        style={{ width: `${(stats.approved / stats.total) * 100}%` }}
-                        title={`${stats.approved} aprobados`}
-                      />
+                      <div className="bg-ds-success" style={{ width: `${(stats.approved / stats.total) * 100}%` }} />
                     )}
                     {stats.pending > 0 && (
-                      <div
-                        className="bg-yellow-500 rounded-full"
-                        style={{ width: `${(stats.pending / stats.total) * 100}%` }}
-                        title={`${stats.pending} pendientes`}
-                      />
+                      <div className="bg-ds-warning-mid" style={{ width: `${(stats.pending / stats.total) * 100}%` }} />
                     )}
                     {stats.rejected > 0 && (
-                      <div
-                        className="bg-red-500 rounded-full"
-                        style={{ width: `${(stats.rejected / stats.total) * 100}%` }}
-                        title={`${stats.rejected} rechazados`}
-                      />
+                      <div className="bg-ds-danger-mid" style={{ width: `${(stats.rejected / stats.total) * 100}%` }} />
                     )}
-                    {(stats.total - stats.approved - stats.pending - stats.rejected) > 0 && (
-                      <div
-                        className="bg-gray-300 rounded-full"
-                        style={{ width: `${((stats.total - stats.approved - stats.pending - stats.rejected) / stats.total) * 100}%` }}
-                      />
+                    {drafted > 0 && (
+                      <div className="bg-ds-neutral-mid" style={{ width: `${(drafted / stats.total) * 100}%` }} />
                     )}
                   </div>
                 )}

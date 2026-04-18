@@ -7,7 +7,7 @@ import Header from '@/components/Header'
 import DepartmentGrid from '@/components/DepartmentGrid'
 import SOPCard from '@/components/SOPCard'
 import CreateSOPModal from '@/components/CreateSOPModal'
-import { SOP, User, SOPStatus, DEPARTMENTS, STATUS_CONFIG } from '@/lib/constants'
+import { SOP, User, STATUS_CONFIG } from '@/lib/constants'
 import { createClient } from '@/lib/supabase/client'
 
 export default function DashboardPage() {
@@ -20,18 +20,14 @@ export default function DashboardPage() {
   const [filterStatus, setFilterStatus] = useState<string>('all')
   const [selectedDept, setSelectedDept] = useState<string | null>(null)
   const [syncing, setSyncing] = useState(false)
-  const [syncResult, setSyncResult] = useState<{ imported: number; total_found: number } | null>(null)
+  const [syncMsg, setSyncMsg] = useState<string | null>(null)
 
   const isAdminRole = user?.role === 'direction' || user?.role === 'ops_manager'
 
   useEffect(() => {
-    if (userLoading) return // wait for SSO token processing
-    if (!user) {
-      router.push('/login')
-      return
-    }
+    if (userLoading) return
+    if (!user) { router.push('/login'); return }
     loadData()
-    // Auto-seleccionar departamento del usuario si no es admin y tiene solo uno
     if (!isAdminRole) {
       const depts = user.departments?.length ? user.departments : user.department ? [user.department] : []
       if (depts.length === 1) setSelectedDept(depts[0])
@@ -40,14 +36,11 @@ export default function DashboardPage() {
 
   async function loadData() {
     const supabase = createClient()
-
     const [sopsRes, usersRes] = await Promise.all([
       supabase.from('sops').select('*, approvals(*)').order('updated_at', { ascending: false }),
       supabase.from('users').select('*'),
     ])
-
     setSops(sopsRes.data || [])
-
     const userMap: Record<string, User> = {}
     ;(usersRes.data || []).forEach(u => { userMap[u.id] = u })
     setUsers(userMap)
@@ -57,7 +50,7 @@ export default function DashboardPage() {
   async function handleSync() {
     if (!user) return
     setSyncing(true)
-    setSyncResult(null)
+    setSyncMsg(null)
     try {
       const res = await fetch('/api/sync-drive', {
         method: 'POST',
@@ -68,160 +61,135 @@ export default function DashboardPage() {
         }),
       })
       const result = await res.json()
-      setSyncResult(result)
-      if (result.imported > 0) {
-        await loadData()
-      }
-    } catch (err) {
-      console.error('Sync error:', err)
-    }
+      setSyncMsg(
+        result.imported > 0
+          ? `${result.imported} SOPs importados de Drive`
+          : `Sincronizado — sin cambios (${result.total_found} docs)`
+      )
+      if (result.imported > 0) await loadData()
+    } catch { /* silent */ }
     setSyncing(false)
-    setTimeout(() => setSyncResult(null), 5000)
+    setTimeout(() => setSyncMsg(null), 5000)
   }
 
   if (!user) return null
 
-  // Apply filters — area_managers only see their assigned department(s)
+  // Visibility filter
   let visibleSops = sops
   if (!isAdminRole) {
-    const allowed = user?.departments?.length
+    const allowed = user.departments?.length
       ? user.departments
-      : user?.department ? [user.department] : null
-    if (allowed) {
-      visibleSops = visibleSops.filter(s => allowed.includes(s.department))
-    }
+      : user.department ? [user.department] : null
+    if (allowed) visibleSops = visibleSops.filter(s => allowed.includes(s.department))
   }
-  if (filterStatus !== 'all') {
-    visibleSops = visibleSops.filter(s => s.status === filterStatus)
-  }
+  if (filterStatus !== 'all') visibleSops = visibleSops.filter(s => s.status === filterStatus)
 
-  // SOPs for the selected department (shown below grid)
-  const deptSops = selectedDept
-    ? visibleSops.filter(s => s.department === selectedDept)
-    : []
+  const deptSops = selectedDept ? visibleSops.filter(s => s.department === selectedDept) : []
 
   return (
-    <div className="min-h-screen bg-agricole-cream">
+    <div className="min-h-screen bg-ds-page">
       <Header />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6 font-ds-sans">
+
+        {/* Page header */}
+        <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-xl sm:text-2xl font-serif text-agricole-brown">Dashboard</h2>
-            <p className="text-xs sm:text-sm text-agricole-gray-warm">
-              SOPs organizados por área
-            </p>
+            <h2 className="text-ds-17 font-medium text-ds-text-1">SOPs</h2>
+            <p className="text-ds-12 text-ds-text-3 font-normal mt-0.5">Organizados por departamento</p>
           </div>
           {isAdminRole && (
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-2">
               <button
                 onClick={handleSync}
                 disabled={syncing}
-                className="px-2.5 sm:px-4 py-2 rounded-lg border border-agricole-drive-blue text-agricole-drive-blue text-xs sm:text-sm font-medium hover:bg-blue-50 transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-ds-md border border-ds-line text-ds-13 text-ds-text-2 font-normal hover:border-ds-line-hover hover:text-ds-text-1 transition-colors disabled:opacity-40"
               >
                 {syncing ? (
-                  <>
-                    <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" strokeDasharray="30 70" /></svg>
-                    <span className="hidden sm:inline">Sincronizando...</span>
-                  </>
+                  <svg className="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" strokeDasharray="30 70" />
+                  </svg>
                 ) : (
-                  <>
-                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M7.71 3.5L1.15 15l4.58 7.5h13.54l4.58-7.5L17.29 3.5H7.71zM14.37 5.5l4.87 8H10.5l-4.87-8h8.74z"/></svg>
-                    <span className="hidden sm:inline">Sincronizar Drive</span>
-                  </>
+                  <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
                 )}
+                <span className="hidden sm:inline">Sincronizar Drive</span>
               </button>
               <button
                 onClick={() => setShowCreate(true)}
-                className="px-2.5 sm:px-4 py-2 rounded-lg bg-agricole-olive text-white text-xs sm:text-sm font-medium hover:bg-agricole-olive-dark transition-colors flex items-center gap-1"
+                className="flex items-center gap-1 px-3 py-1.5 rounded-ds-md bg-ds-brand text-white text-ds-13 font-medium hover:opacity-90 transition-opacity"
               >
-                <span>+</span> <span className="hidden sm:inline">Nuevo</span> SOP
+                + <span className="hidden sm:inline">Nuevo SOP</span>
               </button>
             </div>
           )}
         </div>
 
-        {/* Sync result notification */}
-        {syncResult && (
-          <div className="bg-agricole-blue-bg border border-blue-200 rounded-lg px-4 py-3 text-sm text-agricole-blue-text animate-fade-up flex items-center justify-between">
-            <span>
-              {syncResult.imported > 0
-                ? `Se importaron ${syncResult.imported} SOPs nuevos de Google Drive (${syncResult.total_found} documentos encontrados)`
-                : `Todo sincronizado — ${syncResult.total_found} documentos en Drive, sin nuevos por importar`}
-            </span>
-            <button onClick={() => setSyncResult(null)} className="text-blue-400 hover:text-blue-600">✕</button>
+        {/* Sync notification */}
+        {syncMsg && (
+          <div className="flex items-center justify-between bg-ds-secondary border border-ds-line rounded-ds-md px-4 py-2.5 text-ds-12 text-ds-text-2">
+            <span>{syncMsg}</span>
+            <button onClick={() => setSyncMsg(null)} className="text-ds-text-3 hover:text-ds-text-1 ml-3">✕</button>
           </div>
         )}
 
         {loading ? (
-          <div className="text-center py-12 text-agricole-gray-warm">Cargando...</div>
+          <div className="py-16 text-center text-ds-13 text-ds-text-3">Cargando...</div>
         ) : (
           <>
-            {/* Department Grid */}
             <DepartmentGrid
               sops={visibleSops}
               selectedDept={selectedDept}
               onSelectDept={setSelectedDept}
-              userDepartment={user?.department}
+              userDepartment={user.department}
               isAdmin={isAdminRole}
             />
 
-            {/* Status filter (only when a department is selected) */}
+            {/* Dept SOP list */}
             {selectedDept && (
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="space-y-3">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-semibold text-agricole-brown">{selectedDept}</h3>
-                  <span className="text-xs text-agricole-gray-warm bg-agricole-beige px-2 py-0.5 rounded-full">
+                  <span className="text-ds-13 font-medium text-ds-text-1">{selectedDept}</span>
+                  <span className="text-ds-11 text-ds-text-3 bg-ds-secondary px-2 py-0.5 rounded-ds-pill">
                     {deptSops.length} SOP{deptSops.length !== 1 ? 's' : ''}
                   </span>
+                  <select
+                    value={filterStatus}
+                    onChange={e => setFilterStatus(e.target.value)}
+                    className="ml-auto text-ds-12 border border-ds-line rounded-ds-md px-2.5 py-1 bg-ds-card text-ds-text-2 focus:outline-none focus:border-ds-line-hover"
+                  >
+                    <option value="all">Todos los estados</option>
+                    {Object.entries(STATUS_CONFIG).map(([key, val]) => (
+                      <option key={key} value={key}>{val.label}</option>
+                    ))}
+                  </select>
                 </div>
-                <select
-                  value={filterStatus}
-                  onChange={e => setFilterStatus(e.target.value)}
-                  className="px-3 py-1.5 rounded-lg border border-agricole-beige text-sm bg-white focus:outline-none focus:ring-2 focus:ring-agricole-olive/30"
-                >
-                  <option value="all">Todos los estados</option>
-                  {Object.entries(STATUS_CONFIG).map(([key, val]) => (
-                    <option key={key} value={key}>{val.icon} {val.label}</option>
-                  ))}
-                </select>
+
+                {deptSops.length === 0 ? (
+                  <div className="py-10 text-center text-ds-13 text-ds-text-3 bg-ds-card rounded-ds-lg border border-ds-line">
+                    No hay SOPs{filterStatus !== 'all' ? ' con ese estado' : ''} en {selectedDept}
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {deptSops.map(sop => (
+                      <SOPCard key={sop.id} sop={sop} authorTitle={users[sop.author_id]?.title} />
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
-            {/* SOP List (only when department selected) */}
-            {selectedDept && (
-              deptSops.length === 0 ? (
-                <div className="text-center py-8 text-agricole-gray-warm bg-white rounded-xl border border-agricole-beige">
-                  No hay SOPs en {selectedDept} {filterStatus !== 'all' ? 'con ese estado' : ''}
-                </div>
-              ) : (
-                <div className="space-y-2 animate-fade-up">
-                  {deptSops.map(sop => (
-                    <SOPCard
-                      key={sop.id}
-                      sop={sop}
-                      authorTitle={users[sop.author_id]?.title}
-                    />
-                  ))}
-                </div>
-              )
-            )}
-
-            {/* Prompt to select department */}
             {!selectedDept && (
-              <div className="text-center py-8 text-agricole-gray-warm text-sm">
+              <p className="text-center text-ds-12 text-ds-text-3 py-4">
                 Selecciona un departamento para ver sus SOPs
-              </div>
+              </p>
             )}
           </>
         )}
       </main>
 
-      <CreateSOPModal
-        open={showCreate}
-        onClose={() => setShowCreate(false)}
-        onCreated={loadData}
-      />
+      <CreateSOPModal open={showCreate} onClose={() => setShowCreate(false)} onCreated={loadData} />
     </div>
   )
 }
