@@ -18,17 +18,12 @@ const DEPT_ICONS: Record<string, string> = {
 
 function LeafIcon() {
   return (
-    <svg width="56" height="64" viewBox="0 0 56 64" fill="none">
-      {/* Stem */}
-      <path d="M28 60V32" stroke="#2D5016" strokeWidth="2.5" strokeLinecap="round"/>
-      {/* Left lower leaf */}
-      <path d="M28 44C28 44 16 40 10 28C10 28 22 20 28 36Z" fill="#2D5016"/>
-      {/* Right middle leaf */}
-      <path d="M28 36C28 36 40 32 46 20C46 20 34 12 28 28Z" fill="#3D6B2C"/>
-      {/* Left upper leaf */}
-      <path d="M28 30C28 30 18 24 18 12C18 12 30 14 28 28Z" fill="#2D5016"/>
-      {/* Right upper leaf */}
-      <path d="M28 22C28 22 36 16 38 6C38 6 28 6 26 18Z" fill="#3D6B2C"/>
+    <svg width="40" height="46" viewBox="0 0 56 64" fill="none">
+      <path d="M28 60V32" stroke="#3B6D11" strokeWidth="2.5" strokeLinecap="round"/>
+      <path d="M28 44C28 44 16 40 10 28C10 28 22 20 28 36Z" fill="#3B6D11"/>
+      <path d="M28 36C28 36 40 32 46 20C46 20 34 12 28 28Z" fill="#63991C"/>
+      <path d="M28 30C28 30 18 24 18 12C18 12 30 14 28 28Z" fill="#3B6D11"/>
+      <path d="M28 22C28 22 36 16 38 6C38 6 28 6 26 18Z" fill="#63991C"/>
     </svg>
   )
 }
@@ -56,7 +51,6 @@ export default function LoginPage() {
     const supabase = createClient()
     const input = email.toLowerCase().trim()
 
-    // Resolve username to email if needed
     let loginEmail = input
     if (!input.includes('@')) {
       const { data: userData } = await supabase
@@ -73,28 +67,21 @@ export default function LoginPage() {
       }
     }
 
-    // Authenticate via Supabase Auth
     const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
       email: loginEmail,
       password,
     })
 
     if (authError) {
-      if (authError.message.includes('Invalid login credentials')) {
-        setError('Contraseña incorrecta')
-      } else {
-        setError(authError.message)
-      }
+      setError(authError.message.includes('Invalid login credentials') ? 'Contraseña incorrecta' : authError.message)
       setAuthLoading(false)
       return
     }
 
     if (authData.user) {
-      const { data: profile } = await supabase
-        .from('users').select('*').eq('id', authData.user.id).single()
+      const { data: profile } = await supabase.from('users').select('*').eq('id', authData.user.id).single()
       if (!profile) {
-        const { data: profileByEmail } = await supabase
-          .from('users').select('*').eq('email', loginEmail).single()
+        const { data: profileByEmail } = await supabase.from('users').select('*').eq('email', loginEmail).single()
         if (profileByEmail) setUser(profileByEmail)
       } else {
         setUser(profile)
@@ -130,38 +117,38 @@ export default function LoginPage() {
   const departments = Array.from(new Set(users.filter(u => u.department).map(u => u.department!)))
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-[#F5F4EF] px-4 py-12">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-ds-page px-4 py-12 font-ds-sans">
 
-      {/* Logo + title */}
+      {/* Logo */}
       <div className="text-center mb-8">
         <div className="flex justify-center mb-3">
           <LeafIcon />
         </div>
-        <h1 className="text-4xl font-serif font-bold text-[#2D5016]">Agricole</h1>
-        <p className="text-[#8B8578] text-sm mt-1 tracking-wide">SOP Manager</p>
+        <h1 className="text-ds-26 font-medium text-ds-text-1 tracking-tight">Agricole</h1>
+        <p className="text-ds-13 text-ds-text-3 font-normal mt-1">SOP Manager</p>
       </div>
 
-      {/* Login card */}
       {!showDepts ? (
-        <div className="w-full max-w-sm bg-white rounded-2xl shadow-sm border border-gray-100 px-7 py-8 animate-fade-up">
-          <form onSubmit={handleCredentialLogin} className="space-y-5">
+        /* Login card */
+        <div className="w-full max-w-sm bg-ds-card rounded-ds-lg border border-ds-line px-7 py-8">
+          <form onSubmit={handleCredentialLogin} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Correo electrónico
+              <label className="block text-ds-12 font-medium text-ds-text-2 mb-1.5">
+                Correo o usuario
               </label>
               <input
                 type="text"
                 value={email}
                 onChange={e => { setEmail(e.target.value); setError('') }}
                 placeholder="tu@agricole.com"
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-[#3D6B2C]/25 focus:border-[#3D6B2C] transition-colors"
+                className="w-full px-3.5 py-2.5 rounded-ds-md border border-ds-line bg-ds-card text-ds-13 text-ds-text-1 focus:outline-none focus:border-ds-line-hover transition-colors"
                 required
                 autoComplete="email"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-ds-12 font-medium text-ds-text-2 mb-1.5">
                 Contraseña
               </label>
               <input
@@ -169,14 +156,14 @@ export default function LoginPage() {
                 value={password}
                 onChange={e => { setPassword(e.target.value); setError('') }}
                 placeholder="••••••••"
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-[#3D6B2C]/25 focus:border-[#3D6B2C] transition-colors"
+                className="w-full px-3.5 py-2.5 rounded-ds-md border border-ds-line bg-ds-card text-ds-13 text-ds-text-1 focus:outline-none focus:border-ds-line-hover transition-colors"
                 required
                 autoComplete="current-password"
               />
             </div>
 
             {error && (
-              <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700">
+              <div className="bg-ds-danger-bg border border-ds-danger-mid/40 rounded-ds-md px-3.5 py-2.5 text-ds-12 text-ds-danger">
                 {error}
               </div>
             )}
@@ -184,7 +171,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={authLoading}
-              className="w-full py-3.5 rounded-xl bg-[#3D6B2C] hover:bg-[#2D5016] text-white font-semibold text-base transition-colors disabled:opacity-50 mt-1"
+              className="w-full py-2.5 rounded-ds-md bg-ds-brand text-white text-ds-13 font-medium hover:opacity-90 transition-opacity disabled:opacity-50 mt-1"
             >
               {authLoading ? 'Verificando...' : 'Iniciar Sesión'}
             </button>
@@ -192,34 +179,32 @@ export default function LoginPage() {
         </div>
       ) : (
         /* Department selector */
-        <div className="w-full max-w-2xl bg-white rounded-2xl shadow-sm border border-gray-100 px-6 py-8 animate-fade-up">
+        <div className="w-full max-w-2xl bg-ds-card rounded-ds-lg border border-ds-line px-6 py-8">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h2 className="text-lg font-serif font-bold text-[#2D5016]">Consultar por Área</h2>
-              <p className="text-sm text-[#8B8578] mt-0.5">Acceso de solo lectura</p>
+              <h2 className="text-ds-15 font-medium text-ds-text-1">Consultar por Área</h2>
+              <p className="text-ds-12 text-ds-text-3 font-normal mt-0.5">Acceso de solo lectura</p>
             </div>
             <button
               onClick={() => setShowDepts(false)}
-              className="text-sm text-[#8B8578] hover:text-[#2D5016] transition-colors"
+              className="text-ds-12 text-ds-text-3 hover:text-ds-text-1 transition-colors"
             >
-              ← Volver
+              Volver
             </button>
           </div>
 
           {loadingDepts ? (
-            <div className="text-center py-8 text-[#8B8578] text-sm">Cargando áreas...</div>
+            <div className="text-center py-8 text-ds-text-3 text-ds-13">Cargando áreas...</div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
               {departments.sort().map(dept => (
                 <button
                   key={dept}
                   onClick={() => handleDeptSelect(dept)}
-                  className="flex flex-col items-center gap-2 p-3 sm:p-4 rounded-xl border border-gray-200 hover:border-[#3D6B2C] hover:shadow-md transition-all group text-center min-h-[90px]"
+                  className="flex flex-col items-center gap-2 p-3 sm:p-4 rounded-ds-md border border-ds-line hover:border-ds-line-hover hover:bg-ds-secondary transition-colors text-center min-h-[80px]"
                 >
-                  <span className="text-2xl group-hover:scale-110 transition-transform">
-                    {DEPT_ICONS[dept] || '📁'}
-                  </span>
-                  <span className="font-medium text-gray-700 text-xs leading-tight">{dept}</span>
+                  <span className="text-xl">{DEPT_ICONS[dept] || '📁'}</span>
+                  <span className="text-ds-11 font-medium text-ds-text-2 leading-tight">{dept}</span>
                 </button>
               ))}
             </div>
@@ -227,18 +212,17 @@ export default function LoginPage() {
         </div>
       )}
 
-      {/* Secondary option link */}
+      {/* Secondary link */}
       {!showDepts && (
         <button
           onClick={openDepts}
-          className="mt-5 text-sm text-[#8B8578] hover:text-[#3D6B2C] transition-colors"
+          className="mt-5 text-ds-12 text-ds-text-3 hover:text-ds-text-1 transition-colors"
         >
-          Consultar SOPs por área →
+          Consultar SOPs por área
         </button>
       )}
 
-      {/* Footer */}
-      <p className="mt-10 text-xs text-[#B0AA9E]">Agricole — Los Cabos, México</p>
+      <p className="mt-10 text-ds-11 text-ds-text-3">Agricole · Los Cabos, México</p>
     </div>
   )
 }

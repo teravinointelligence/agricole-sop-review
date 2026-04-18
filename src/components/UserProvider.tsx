@@ -25,43 +25,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const supabase = createClient()
 
-    // SSO: check for tokens passed via URL from AGRO hub
-    const params = new URLSearchParams(window.location.search)
-    const accessToken = params.get('access_token')
-    const refreshToken = params.get('refresh_token')
-
-    if (accessToken && refreshToken) {
-      // Clean tokens from URL immediately (security)
-      const cleanUrl = window.location.pathname
-      window.history.replaceState({}, '', cleanUrl)
-
-      // Restore session from tokens
-      supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken })
-        .then(({ data: { session } }) => {
-          if (session?.user) {
-            fetchProfile(session.user.id)
-          } else {
-            setLoading(false)
-          }
-        })
-      return // skip normal session check — setSession will trigger onAuthStateChange
-    }
-
-    // Check for existing Supabase Auth session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
-        fetchProfile(session.user.id)
-      } else {
-        // Fallback: check localStorage for legacy or read-only sessions
-        const stored = localStorage.getItem('agricole_user')
-        if (stored) {
-          try { setUserState(JSON.parse(stored)) } catch {}
-        }
-        setLoading(false)
-      }
-    })
-
-    // Listen for auth state changes (login/logout from any tab)
+    // Always register onAuthStateChange first so session refreshes are caught
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) {
         fetchProfile(session.user.id)
@@ -71,6 +35,49 @@ export function UserProvider({ children }: { children: ReactNode }) {
         localStorage.removeItem('agricole_readonly')
       }
     })
+
+    // SSO: tokens passed via URL from AGRO hub (agricole-trainer)
+    const params = new URLSearchParams(window.location.search)
+    const accessToken = params.get('access_token')
+    const refreshToken = params.get('refresh_token')
+
+    if (accessToken && refreshToken) {
+      // Remove tokens from URL immediately (security — don't expose in history)
+      window.history.replaceState({}, '', window.location.pathname)
+
+      // setSession establishes the session; onAuthStateChange above fires automatically
+      supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken })
+        .then(({ data: { session }, error }) => {
+          if (!session && !error) {
+            // setSession didn't fire onAuthStateChange — call fetchProfile directly
+            supabase.auth.getSession().then(({ data: { session: s } }) => {
+              if (s?.user) fetchProfile(s.user.id)
+              else setLoading(false)
+            })
+          } else if (error) {
+            // SSO failed — fall back to normal session check
+            supabase.auth.getSession().then(({ data: { session: s } }) => {
+              if (s?.user) fetchProfile(s.user.id)
+              else setLoading(false)
+            })
+          }
+          // If session is valid, onAuthStateChange already fired fetchProfile
+        })
+    } else {
+      // Normal path: check for existing Supabase Auth session
+      supabase.auth.getSession().then(({ data: { session } }) => {
+        if (session?.user) {
+          fetchProfile(session.user.id)
+        } else {
+          // Fallback: legacy localStorage session (read-only mode)
+          const stored = localStorage.getItem('agricole_user')
+          if (stored) {
+            try { setUserState(JSON.parse(stored)) } catch {}
+          }
+          setLoading(false)
+        }
+      })
+    }
 
     return () => subscription.unsubscribe()
   }, [])
@@ -87,7 +94,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
       setUserState(data as User)
       localStorage.setItem('agricole_user', JSON.stringify(data))
     } else {
-      // Fallback: use auth user email to find profile
+      // Fallback: find profile by email
       const { data: { user: authUser } } = await supabase.auth.getUser()
       if (authUser?.email) {
         const { data: profileByEmail } = await supabase
