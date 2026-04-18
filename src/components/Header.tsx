@@ -3,10 +3,13 @@
 import { useUser } from './UserProvider'
 import { ROLE_CONFIG } from '@/lib/constants'
 import NotificationBell from './NotificationBell'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 export default function Header() {
   const { user, logout } = useUser()
+  const pathname = usePathname()
   const [isReadOnly, setIsReadOnly] = useState(false)
 
   useEffect(() => {
@@ -17,14 +20,38 @@ export default function Header() {
 
   const roleConfig = ROLE_CONFIG[user.role]
 
+  const navLinks = [
+    { href: '/', label: 'SOPs' },
+    { href: '/checklists', label: 'Checklists' },
+  ]
+
   return (
     <header className="bg-white border-b border-agricole-beige sticky top-0 z-40">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 sm:py-0 sm:h-16 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-0">
         {/* Top row on mobile: logo + actions */}
         <div className="flex items-center justify-between w-full sm:w-auto">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             <span className="text-lg sm:text-2xl">🌾</span>
-            <h1 className="text-sm sm:text-lg font-serif text-agricole-brown">SOP</h1>
+            <h1 className="text-sm sm:text-lg font-serif text-agricole-brown">Agricole</h1>
+            {/* Nav links — desktop inline, mobile hidden (shown in row below) */}
+            <nav className="hidden sm:flex items-center gap-1 ml-2">
+              {navLinks.map((link) => {
+                const active = pathname === link.href || (link.href !== '/' && pathname?.startsWith(link.href))
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={`text-sm px-3 py-1 rounded-lg transition-colors ${
+                      active
+                        ? 'bg-agricole-beige text-agricole-brown font-medium'
+                        : 'text-agricole-gray-warm hover:text-agricole-brown hover:bg-agricole-beige/50'
+                    }`}
+                  >
+                    {link.label}
+                  </Link>
+                )
+              })}
+            </nav>
           </div>
 
           <div className="flex items-center gap-2 sm:hidden">
@@ -50,9 +77,29 @@ export default function Header() {
           </div>
         </div>
 
-        {/* User info line on mobile */}
-        <div className="text-[11px] text-agricole-gray-warm sm:hidden truncate">
-          {user.title} {user.department ? `— ${user.department}` : '— Todos los departamentos'}
+        {/* Mobile nav + user info row */}
+        <div className="flex items-center justify-between sm:hidden">
+          <nav className="flex items-center gap-1">
+            {navLinks.map((link) => {
+              const active = pathname === link.href || (link.href !== '/' && pathname?.startsWith(link.href))
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={`text-xs px-2.5 py-1 rounded-lg transition-colors ${
+                    active
+                      ? 'bg-agricole-beige text-agricole-brown font-medium'
+                      : 'text-agricole-gray-warm hover:text-agricole-brown'
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              )
+            })}
+          </nav>
+          <div className="text-[11px] text-agricole-gray-warm truncate max-w-[160px]">
+            {user.department || 'Todos los departamentos'}
+          </div>
         </div>
 
         {/* Desktop right side */}
