@@ -12,10 +12,16 @@ const NAV_LINKS = [
   { href: '/checklists', label: 'Checklists' },
 ]
 
+const ADMIN_NAV_LINKS = [
+  { href: '/admin/users', label: 'Usuarios' },
+]
+
 export default function Header() {
   const { user, logout } = useUser()
   const pathname = usePathname()
   const [isReadOnly, setIsReadOnly] = useState(false)
+
+  const isAdmin = user?.role === 'direction' || user?.role === 'ops_manager'
 
   useEffect(() => {
     setIsReadOnly(localStorage.getItem('agricole_readonly') === 'true')
@@ -51,6 +57,27 @@ export default function Header() {
                 </Link>
               )
             })}
+            {isAdmin && (
+              <>
+                <span className="w-px h-4 bg-ds-line mx-1" />
+                {ADMIN_NAV_LINKS.map(({ href, label }) => {
+                  const active = pathname?.startsWith(href)
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      className={`text-ds-13 px-3 py-1.5 rounded-ds-md transition-colors ${
+                        active
+                          ? 'bg-ds-secondary text-ds-text-1 font-medium'
+                          : 'text-ds-text-2 hover:text-ds-text-1 hover:bg-ds-secondary font-normal'
+                      }`}
+                    >
+                      {label}
+                    </Link>
+                  )
+                })}
+              </>
+            )}
           </nav>
         </div>
 
@@ -59,6 +86,22 @@ export default function Header() {
           {/* Mobile nav */}
           <nav className="flex sm:hidden items-center gap-0.5">
             {NAV_LINKS.map(({ href, label }) => {
+              const active = pathname?.startsWith(href)
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  className={`text-ds-11 px-2.5 py-1 rounded-ds-md transition-colors ${
+                    active
+                      ? 'bg-ds-secondary text-ds-text-1 font-medium'
+                      : 'text-ds-text-3 hover:text-ds-text-1 font-normal'
+                  }`}
+                >
+                  {label}
+                </Link>
+              )
+            })}
+            {isAdmin && ADMIN_NAV_LINKS.map(({ href, label }) => {
               const active = pathname?.startsWith(href)
               return (
                 <Link
