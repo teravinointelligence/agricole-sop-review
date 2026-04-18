@@ -79,7 +79,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     const supabase = createClient()
     const { data, error } = await supabase
       .from('users')
-      .select('id, title, email, role, department, avatar, created_at')
+      .select('id, title, email, role, department, departments, avatar, created_at')
       .eq('id', userId)
       .single()
 
@@ -92,7 +92,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
       if (authUser?.email) {
         const { data: profileByEmail } = await supabase
           .from('users')
-          .select('id, title, email, role, department, avatar, created_at')
+          .select('id, title, email, role, department, departments, avatar, created_at')
           .eq('email', authUser.email)
           .single()
         if (profileByEmail) {

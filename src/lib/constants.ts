@@ -99,6 +99,7 @@ export interface User {
   email: string | null
   role: UserRole
   department: string | null
+  departments: string[] | null
   avatar: string
   created_at: string
 }

@@ -31,9 +31,10 @@ export default function DashboardPage() {
       return
     }
     loadData()
-    // Auto-seleccionar departamento del usuario si no es admin
-    if (user.department && !isAdminRole) {
-      setSelectedDept(user.department)
+    // Auto-seleccionar departamento del usuario si no es admin y tiene solo uno
+    if (!isAdminRole) {
+      const depts = user.departments?.length ? user.departments : user.department ? [user.department] : []
+      if (depts.length === 1) setSelectedDept(depts[0])
     }
   }, [user, userLoading])
 
@@ -80,10 +81,15 @@ export default function DashboardPage() {
 
   if (!user) return null
 
-  // Apply filters — area_managers only see their department's SOPs
+  // Apply filters — area_managers only see their assigned department(s)
   let visibleSops = sops
-  if (!isAdminRole && user?.department) {
-    visibleSops = visibleSops.filter(s => s.department === user.department)
+  if (!isAdminRole) {
+    const allowed = user?.departments?.length
+      ? user.departments
+      : user?.department ? [user.department] : null
+    if (allowed) {
+      visibleSops = visibleSops.filter(s => allowed.includes(s.department))
+    }
   }
   if (filterStatus !== 'all') {
     visibleSops = visibleSops.filter(s => s.status === filterStatus)

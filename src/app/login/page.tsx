@@ -120,7 +120,7 @@ export default function LoginPage() {
     const baseUser: User = mgr
       ? { ...mgr, title: `Empleado — ${dept}` }
       : { id: 'readonly', title: `Consulta — ${dept}`, email: null,
-          role: 'area_manager', department: dept, avatar: DEPT_ICONS[dept] || '📁',
+          role: 'area_manager', department: dept, departments: null, avatar: DEPT_ICONS[dept] || '📁',
           created_at: new Date().toISOString() }
     localStorage.setItem('agricole_readonly', 'true')
     setUser(baseUser)
