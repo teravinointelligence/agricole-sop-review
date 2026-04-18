@@ -36,6 +36,16 @@ export default function ChecklistsPage() {
   const [loading, setLoading] = useState(true)
   const [selectedDept, setSelectedDept] = useState('')
 
+  const isAdminRole = user?.role === 'direction' || user?.role === 'ops_manager'
+
+  // Departamentos permitidos para este usuario
+  const allowedDepts = useMemo(() => {
+    if (!user || isAdminRole) return null
+    if (user.departments?.length) return user.departments
+    if (user.department) return [user.department]
+    return null
+  }, [user, isAdminRole])
+
   useEffect(() => {
     if (userLoading) return
     if (!user) { router.push('/login'); return }
@@ -55,10 +65,16 @@ export default function ChecklistsPage() {
     }
   }
 
+  // Checklists visibles según rol
+  const visibleChecklists = useMemo(
+    () => allowedDepts ? checklists.filter(cl => allowedDepts.includes(cl.department)) : checklists,
+    [checklists, allowedDepts]
+  )
+
   const grouped = useMemo(() => {
     const filtered = selectedDept
-      ? checklists.filter(cl => cl.department === selectedDept)
-      : checklists
+      ? visibleChecklists.filter(cl => cl.department === selectedDept)
+      : visibleChecklists
     const depts = new Map<string, Map<string, Checklist[]>>()
     for (const cl of filtered) {
       if (!depts.has(cl.department)) depts.set(cl.department, new Map())
@@ -70,8 +86,8 @@ export default function ChecklistsPage() {
   }, [checklists, selectedDept])
 
   const allDepts = useMemo(
-    () => Array.from(new Set(checklists.map(cl => cl.department))).sort(),
-    [checklists]
+    () => Array.from(new Set(visibleChecklists.map(cl => cl.department))).sort(),
+    [visibleChecklists]
   )
 
   if (!user) return null
@@ -87,7 +103,7 @@ export default function ChecklistsPage() {
           <div>
             <h2 className="text-ds-17 font-medium text-ds-text-1">Checklists</h2>
             <p className="text-ds-12 text-ds-text-3 font-normal mt-0.5">
-              {checklists.length} checklist{checklists.length !== 1 ? 's' : ''} disponible{checklists.length !== 1 ? 's' : ''}
+              {visibleChecklists.length} checklist{visibleChecklists.length !== 1 ? 's' : ''} disponible{visibleChecklists.length !== 1 ? 's' : ''}
             </p>
           </div>
           <select
