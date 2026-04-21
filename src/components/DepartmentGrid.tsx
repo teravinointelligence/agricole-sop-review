@@ -1,121 +1,88 @@
 'use client'
 
-import { SOP } from '@/lib/constants'
-import { StatCard } from './ui/StatCard'
+import { SOP, User, getStatusBucket } from '@/lib/constants'
+import DeptCard from './DeptCard'
+
+interface DeptStats {
+  total: number
+  listos: number
+  porRevisar: number
+  borradores: number
+}
 
 interface Props {
   sops: SOP[]
+  users: Record<string, User>
   selectedDept: string | null
   onSelectDept: (dept: string | null) => void
-  userDepartment?: string | null
-  isAdmin?: boolean
+  filter: 'all' | 'pending' | 'complete' | 'drafts'
+  sortByPending: boolean
 }
 
-export default function DepartmentGrid({ sops, selectedDept, onSelectDept, userDepartment, isAdmin }: Props) {
-  const deptMap: Record<string, { total: number; pending: number; approved: number; rejected: number }> = {}
+function computeDeptStats(sops: SOP[]): Record<string, DeptStats> {
+  const map: Record<string, DeptStats> = {}
+  for (const s of sops) {
+    if (!s.department) continue
+    if (!map[s.department]) map[s.department] = { total: 0, listos: 0, porRevisar: 0, borradores: 0 }
+    const bucket = getStatusBucket(s.status)
+    map[s.department].total++
+    if (bucket === 'listo') map[s.department].listos++
+    else if (bucket === 'por_revisar') map[s.department].porRevisar++
+    else map[s.department].borradores++
+  }
+  return map
+}
 
-  sops.forEach(s => {
-    const d = s.department
-    if (!deptMap[d]) deptMap[d] = { total: 0, pending: 0, approved: 0, rejected: 0 }
-    deptMap[d].total++
-    if (['pending_area', 'pending_ops', 'pending_dir', 'pending_review'].includes(s.status)) deptMap[d].pending++
-    if (s.status === 'approved') deptMap[d].approved++
-    if (s.status === 'rejected') deptMap[d].rejected++
+function findReviewer(dept: string, users: Record<string, User>): User | null {
+  for (const u of Object.values(users)) {
+    if (u.role !== 'area_manager') continue
+    if (u.department === dept) return u
+    if (u.departments?.includes(dept)) return u
+  }
+  return null
+}
+
+export default function DepartmentGrid({ sops, users, selectedDept, onSelectDept, filter, sortByPending }: Props) {
+  const stats = computeDeptStats(sops)
+
+  let entries = Object.entries(stats)
+
+  // Apply filter
+  entries = entries.filter(([, s]) => {
+    if (filter === 'pending')  return s.porRevisar > 0
+    if (filter === 'complete') return s.total > 0 && s.listos === s.total
+    if (filter === 'drafts')   return s.borradores > 0
+    return true
   })
 
-  const allDepts = Object.entries(deptMap).sort(([a], [b]) => a.localeCompare(b))
-  const departments = (!isAdmin && userDepartment)
-    ? allDepts.filter(([d]) => d === userDepartment)
-    : allDepts
+  // Sort
+  entries.sort(([a, sa], [b, sb]) => {
+    if (sortByPending) {
+      if (sb.porRevisar !== sa.porRevisar) return sb.porRevisar - sa.porRevisar
+    }
+    return a.localeCompare(b, 'es')
+  })
 
-  const totalSops     = sops.length
-  const totalPending  = sops.filter(s => ['pending_area', 'pending_ops', 'pending_dir'].includes(s.status)).length
-  const totalApproved = sops.filter(s => s.status === 'approved').length
+  if (entries.length === 0) {
+    return (
+      <div className="py-12 text-center text-[13px] text-agri-ink-3 bg-white border border-agri-line rounded-[4px]">
+        No hay departamentos que coincidan con el filtro.
+      </div>
+    )
+  }
 
   return (
-    <div className="space-y-5 font-ds-sans">
-      {/* KPI row */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <StatCard label="Total SOPs" value={totalSops} />
-        <StatCard
-          label="En revisión"
-          value={totalPending}
-          accent={totalPending > 0 ? 'warning' : undefined}
+    <div className="grid grid-cols-1 xs:grid-cols-2 agri-md:grid-cols-3 agri-lg:grid-cols-4 3xl:grid-cols-5 gap-3">
+      {entries.map(([dept, s]) => (
+        <DeptCard
+          key={dept}
+          dept={dept}
+          stats={s}
+          reviewer={findReviewer(dept, users)}
+          selected={selectedDept === dept}
+          onClick={() => onSelectDept(selectedDept === dept ? null : dept)}
         />
-        <StatCard
-          label="Aprobados"
-          value={totalApproved}
-          accent={totalApproved > 0 ? 'success' : undefined}
-        />
-      </div>
-
-      {/* Dept grid */}
-      <div>
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-ds-13 font-medium text-ds-text-1">Departamentos</span>
-          {selectedDept && isAdmin && (
-            <button
-              onClick={() => onSelectDept(null)}
-              className="text-ds-12 text-ds-text-3 hover:text-ds-text-1 transition-colors font-normal"
-            >
-              ← Ver todos
-            </button>
-          )}
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
-          {departments.map(([dept, stats]) => {
-            const isSelected = selectedDept === dept
-            const drafted = stats.total - stats.approved - stats.pending - stats.rejected
-
-            return (
-              <button
-                key={dept}
-                onClick={() => onSelectDept(isSelected ? null : dept)}
-                className={`relative p-3 rounded-ds-lg border text-left transition-all ${
-                  isSelected
-                    ? 'border-ds-success bg-ds-success-bg'
-                    : 'border-ds-line bg-ds-card hover:border-ds-line-hover'
-                }`}
-              >
-                {/* Pending pill */}
-                {stats.pending > 0 && (
-                  <span className="absolute top-2 right-2 text-ds-10 font-medium text-ds-warning bg-ds-warning-bg px-1.5 py-0.5 rounded-ds-pill leading-none">
-                    {stats.pending}
-                  </span>
-                )}
-
-                <p className="text-ds-12 font-medium text-ds-text-1 leading-snug line-clamp-2 mb-2.5 pr-5">
-                  {dept}
-                </p>
-
-                <div className="flex items-baseline gap-1">
-                  <span className="text-ds-17 font-medium text-ds-text-1">{stats.total}</span>
-                  <span className="text-ds-10 text-ds-text-3 font-normal">SOPs</span>
-                </div>
-
-                {/* Status bar */}
-                {stats.total > 0 && (
-                  <div className="flex mt-2.5 h-1 rounded-ds-pill overflow-hidden bg-ds-secondary">
-                    {stats.approved > 0 && (
-                      <div className="bg-ds-success" style={{ width: `${(stats.approved / stats.total) * 100}%` }} />
-                    )}
-                    {stats.pending > 0 && (
-                      <div className="bg-ds-warning-mid" style={{ width: `${(stats.pending / stats.total) * 100}%` }} />
-                    )}
-                    {stats.rejected > 0 && (
-                      <div className="bg-ds-danger-mid" style={{ width: `${(stats.rejected / stats.total) * 100}%` }} />
-                    )}
-                    {drafted > 0 && (
-                      <div className="bg-ds-neutral-mid" style={{ width: `${(drafted / stats.total) * 100}%` }} />
-                    )}
-                  </div>
-                )}
-              </button>
-            )
-          })}
-        </div>
-      </div>
+      ))}
     </div>
   )
 }

@@ -46,11 +46,11 @@ export default function CreateSOPModal({ open, onClose, onCreated }: Props) {
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/30 backdrop-blur-sm" onClick={onClose}>
       <div className="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl w-full sm:max-w-md p-4 sm:p-6 animate-fade-up pb-safe" onClick={e => e.stopPropagation()}>
-        <h2 className="text-xl font-serif text-agricole-brown mb-4">Nuevo SOP</h2>
+        <h2 className="text-xl font-agri-serif text-agri-ink-1 mb-4">Nuevo manual</h2>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-agricole-brown mb-1">Título del SOP *</label>
+            <label className="block text-sm font-medium text-agri-ink-1 mb-1">Título del manual *</label>
             <input
               type="text"
               value={title}
@@ -101,7 +101,7 @@ export default function CreateSOPModal({ open, onClose, onCreated }: Props) {
               disabled={saving || !title || !department}
               className="flex-1 px-4 py-2 rounded-lg bg-agricole-olive text-white text-sm font-medium hover:bg-agricole-olive-dark transition-colors disabled:opacity-50"
             >
-              {saving ? 'Creando...' : 'Crear SOP'}
+              {saving ? 'Creando...' : 'Crear manual'}
             </button>
           </div>
         </form>

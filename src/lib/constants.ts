@@ -65,15 +65,33 @@ export const DRIVE_ROOT_FOLDER = '1m058t_EDEvyoWxX0m4xJWeaVJWSr9bOS'
 
 export const STATUS_CONFIG = {
   draft: { label: 'Borrador', color: 'bg-gray-100 text-gray-700', icon: '📝' },
-  pending_review: { label: 'En Revisión', color: 'bg-agricole-amber-bg text-agricole-amber-text', icon: '🔍' },
-  pending_area: { label: 'Rev. Gerente de Área', color: 'bg-agricole-amber-bg text-agricole-amber-text', icon: '🔍' },
-  pending_ops: { label: 'Rev. Gerente Operaciones', color: 'bg-agricole-amber-bg text-agricole-amber-text', icon: '🔍' },
-  pending_dir: { label: 'Rev. Dirección', color: 'bg-agricole-blue-bg text-agricole-blue-text', icon: '👁️' },
-  approved: { label: 'Aprobado', color: 'bg-agricole-green-bg text-agricole-green-text', icon: '✅' },
+  pending_review: { label: 'Por revisar', color: 'bg-agricole-amber-bg text-agricole-amber-text', icon: '🔍' },
+  pending_area: { label: 'Por revisar — Gerente de Área', color: 'bg-agricole-amber-bg text-agricole-amber-text', icon: '🔍' },
+  pending_ops: { label: 'Por revisar — Gerente Operaciones', color: 'bg-agricole-amber-bg text-agricole-amber-text', icon: '🔍' },
+  pending_dir: { label: 'Por revisar — Dirección', color: 'bg-agricole-blue-bg text-agricole-blue-text', icon: '👁️' },
+  approved: { label: 'Listo', color: 'bg-agricole-green-bg text-agricole-green-text', icon: '✅' },
   rejected: { label: 'Rechazado', color: 'bg-agricole-red-bg text-agricole-red-text', icon: '❌' },
 } as const
 
 export type SOPStatus = keyof typeof STATUS_CONFIG
+
+// ─── Manuales DS: 4 buckets amigables ────────────────────────────────
+// draft/rejected → Borrador  (necesita reedición)
+// pending_*      → Por revisar
+// approved       → Listo
+export type StatusBucket = 'borrador' | 'por_revisar' | 'listo'
+
+export function getStatusBucket(status: SOPStatus): StatusBucket {
+  if (status === 'approved') return 'listo'
+  if (status === 'draft' || status === 'rejected') return 'borrador'
+  return 'por_revisar'
+}
+
+export const BUCKET_CONFIG: Record<StatusBucket, { label: string; color: string; bg: string }> = {
+  listo:        { label: 'Listos',     color: '#4a6b3a', bg: '#e9eedf' },
+  por_revisar:  { label: 'Por revisar',color: '#9a6d2a', bg: '#f5e9d1' },
+  borrador:     { label: 'Borradores', color: '#a69e8f', bg: '#ece6d6' },
+}
 
 export const ROLE_CONFIG = {
   area_manager: { label: 'Gerente de Área', level: 1, color: '#5B7A3A' },

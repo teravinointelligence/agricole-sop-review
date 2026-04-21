@@ -284,7 +284,7 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
             </div>
             <p className="text-ds-12 text-ds-text-3 font-normal mb-3">
               {user.role === 'area_manager'
-                ? 'Agrega comentarios sobre qué agregar o quitar del SOP y aprueba para escalar'
+                ? 'Agrega comentarios sobre qué agregar o quitar del manual y aprueba para escalar'
                 : roleConfig.level === 3
                 ? 'Aprobación final — la IA integrará todos los comentarios al documento'
                 : 'Puedes aprobar directamente o agregar observaciones antes de escalar'}
@@ -301,7 +301,7 @@ export default function ActionPanel({ sop, user, onAction }: Props) {
               )}
             </div>
             <p className="text-ds-12 text-ds-text-3 font-normal mb-3">
-              Sugiere cambios al SOP. Los comentarios serán integrados por IA al momento de la aprobación final.
+              Sugiere cambios al manual. Los comentarios serán integrados por IA al momento de la aprobación final.
             </p>
           </>
         ) : (

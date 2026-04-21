@@ -125,7 +125,7 @@ export default function LoginPage() {
           <LeafIcon />
         </div>
         <h1 className="text-ds-26 font-medium text-ds-text-1 tracking-tight">Agricole</h1>
-        <p className="text-ds-13 text-ds-text-3 font-normal mt-1">SOP Manager</p>
+        <p className="text-ds-13 text-ds-text-3 font-normal mt-1">Manuales de Operación</p>
       </div>
 
       {!showDepts ? (
@@ -218,7 +218,7 @@ export default function LoginPage() {
           onClick={openDepts}
           className="mt-5 text-ds-12 text-ds-text-3 hover:text-ds-text-1 transition-colors"
         >
-          Consultar SOPs por área
+          Consultar manuales por área
         </button>
       )}
 

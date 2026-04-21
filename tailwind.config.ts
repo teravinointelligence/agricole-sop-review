@@ -8,6 +8,12 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      screens: {
+        'xs': '560px',
+        'agri-md': '820px',
+        'agri-lg': '1100px',
+        '3xl': '1400px',
+      },
       colors: {
         // ── Legacy tokens (no tocar — vistas existentes dependen de estos) ──
         agricole: {
@@ -26,6 +32,26 @@ const config: Config = {
           'blue-text': '#004085',
           'blue-bg': '#CCE5FF',
           'drive-blue': '#4285F4',
+        },
+        // ── Manuales (formal-orgánico) ───────────────────────────────────
+        agri: {
+          paper:      '#faf7f1',
+          'paper-alt':'#f3eee4',
+          'ink-1':    '#2a2620',
+          'ink-2':    '#55504a',
+          'ink-3':    '#8a857d',
+          line:       '#d9d2c5',
+          'line-soft':'#e8e1d1',
+          olive:      '#7a6b3f',
+          'olive-dk': '#5e5230',
+          leaf:       '#4a6b3a',
+          'leaf-bg':  '#e9eedf',
+          wheat:      '#9a6d2a',
+          'wheat-bg': '#f5e9d1',
+          rust:       '#8a4a32',
+          'rust-bg':  '#f2dfd6',
+          draft:      '#a69e8f',
+          'draft-bg': '#ece6d6',
         },
         // ── Design System v2 ──────────────────────────────────────────────
         ds: {
@@ -78,6 +104,10 @@ const config: Config = {
         // DS v2
         'ds-sans': ['Inter', 'system-ui', 'sans-serif'],
         'ds-mono': ['"JetBrains Mono"', 'monospace'],
+        // Manuales DS
+        'agri-serif': ['Fraunces', 'Georgia', 'serif'],
+        'agri-sans':  ['Inter', 'system-ui', 'sans-serif'],
+        'agri-mono':  ['"JetBrains Mono"', 'monospace'],
       },
       fontSize: {
         'ds-10': ['10px', { lineHeight: '1.4' }],
