@@ -120,7 +120,7 @@ export default function SOPDetailPage() {
         </div>
 
         {loading || !sop ? (
-          <div className="text-center py-12 text-ds-text-3 text-ds-13">Cargando SOP...</div>
+          <div className="text-center py-12 text-ds-text-3 text-ds-13">Cargando manual...</div>
         ) : (
           <div className="flex flex-col lg:flex-row gap-4 lg:gap-5">
             {/* LEFT: Document Preview */}
@@ -200,7 +200,7 @@ export default function SOPDetailPage() {
                       <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                     <div className="flex-1">
-                      <div className="text-ds-13 font-medium text-ds-success">SOP Aprobado</div>
+                      <div className="text-ds-13 font-medium text-ds-success">Manual listo</div>
                       <div className="text-ds-11 text-ds-success font-normal opacity-80">Documento integrado y listo para distribución</div>
                     </div>
                     {pdfUrl && (
@@ -236,9 +236,9 @@ export default function SOPDetailPage() {
                       <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                     </svg>
                     <p className="text-ds-12 font-normal">
-                      Solo consulta — Este SOP pertenece al área de{' '}
+                      Solo consulta — Este manual pertenece al área de{' '}
                       <strong className="text-ds-text-2">{sop.department}</strong>.
-                      Solo puedes gestionar SOPs de tu área ({user.department}).
+                      Solo puedes gestionar manuales de tu área ({user.department}).
                     </p>
                   </div>
                 </div>

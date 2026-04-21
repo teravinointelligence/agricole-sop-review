@@ -59,15 +59,15 @@ export default function Chatbot() {
 
   async function startConversation() {
     if (user) {
-      addMsg('bot', `Hola ${user.title}! Soy tu asistente de SOPs. ¿En qué puedo ayudarte?`, [
-        { label: 'Ver SOPs de mi área', value: 'my_sops' },
-        { label: 'Ver todos los SOPs', value: 'all_sops' },
+      addMsg('bot', `Hola ${user.title}! Soy tu asistente de manuales. ¿En qué puedo ayudarte?`, [
+        { label: 'Ver manuales de mi área', value: 'my_sops' },
+        { label: 'Ver todos los manuales', value: 'all_sops' },
         { label: 'Ver pendientes de aprobación', value: 'pending' },
         { label: 'Ayuda con el proceso', value: 'help' },
       ])
       setStep('main_menu')
     } else {
-      addMsg('bot', 'Hola! Soy el asistente de Manuales SOP de Agricole. Para comenzar, necesito verificar tu identidad.')
+      addMsg('bot', 'Hola! Soy el asistente de Manuales de Operación de Agricole. Para comenzar, necesito verificar tu identidad.')
       setTimeout(() => {
         addMsg('bot', '¿Cuál es tu usuario o correo electrónico?')
         setStep('ask_email')
@@ -119,8 +119,8 @@ export default function Chatbot() {
               addMsg('bot', `Tu rol: ${roleInfo.label} (Nivel ${roleInfo.level})${found.department ? ` — ${found.department}` : ' — Todos los departamentos'}`)
               setTimeout(() => {
                 addMsg('bot', '¿Qué te gustaría hacer?', [
-                  { label: 'Ver SOPs de mi área', value: 'my_sops' },
-                  { label: 'Ver todos los SOPs', value: 'all_sops' },
+                  { label: 'Ver manuales de mi área', value: 'my_sops' },
+                  { label: 'Ver todos los manuales', value: 'all_sops' },
                   { label: 'Ver pendientes de aprobación', value: 'pending' },
                   { label: 'Ayuda con el proceso', value: 'help' },
                 ])
@@ -159,7 +159,7 @@ export default function Chatbot() {
 
           addMsg('bot', 'Comentario agregado exitosamente. Se envió una notificación al Gerente de Operaciones.', [
             { label: 'Agregar otro comentario', value: 'comment' },
-            { label: 'Aprobar SOP', value: 'approve' },
+            { label: 'Aprobar manual', value: 'approve' },
             { label: 'Volver al menú', value: 'back_menu' },
           ])
           setStep('sop_actions')
@@ -176,7 +176,7 @@ export default function Chatbot() {
           handleOption('all_sops')
         } else {
           addMsg('bot', 'No entendí tu mensaje. Usa las opciones o escribe "ayuda" para ver cómo funciona el proceso.', [
-            { label: 'Ver mis SOPs', value: 'my_sops' },
+            { label: 'Ver mis manuales', value: 'my_sops' },
             { label: 'Ayuda', value: 'help' },
           ])
           setStep('main_menu')
@@ -197,21 +197,21 @@ export default function Chatbot() {
           const { data } = await supabase.from('sops').select('*').eq('department', user.department).order('updated_at', { ascending: false })
           setSops(data || [])
           if (data?.length) {
-            addMsg('bot', `SOPs de ${user.department} (${data.length}):`)
+            addMsg('bot', `Manuales de ${user.department} (${data.length}):`)
             data.forEach((s, i) => {
               setTimeout(() => {
                 addMsg('bot', `${i + 1}. ${s.title} — Estado: ${getStatusLabel(s.status)}`, undefined, `/sops/${s.id}`)
               }, 200 * (i + 1))
             })
             setTimeout(() => {
-              addMsg('bot', '¿Quieres revisar algún SOP? Haz clic en su link o selecciona una acción:', [
+              addMsg('bot', '¿Quieres revisar algún manual? Haz clic en su link o selecciona una acción:', [
                 { label: 'Ir al Dashboard', value: 'dashboard' },
                 { label: 'Volver al menú', value: 'back_menu' },
               ])
               setStep('main_menu')
             }, 200 * (data.length + 1))
           } else {
-            addMsg('bot', `No hay SOPs en ${user.department}. ¿Quieres sincronizar desde Google Drive?`, [
+            addMsg('bot', `No hay manuales en ${user.department}. ¿Quieres sincronizar desde Google Drive?`, [
               { label: 'Ir al Dashboard', value: 'dashboard' },
               { label: 'Volver al menú', value: 'back_menu' },
             ])
@@ -228,7 +228,7 @@ export default function Chatbot() {
         const { data } = await supabase.from('sops').select('*').order('department').order('title')
         setSops(data || [])
         const depts = Array.from(new Set(data?.map(s => s.department) || []))
-        addMsg('bot', `Hay ${data?.length || 0} SOPs en ${depts.length} departamentos. Selecciona un departamento:`,
+        addMsg('bot', `Hay ${data?.length || 0} manuales en ${depts.length} departamentos. Selecciona un departamento:`,
           depts.map(d => ({ label: d, value: `dept_${d}` }))
         )
         setStep('select_department')
@@ -248,22 +248,22 @@ export default function Chatbot() {
         const { data } = await query.order('updated_at', { ascending: false })
 
         if (data?.length) {
-          addMsg('bot', `Tienes ${data.length} SOP(s) pendientes de tu aprobación:`)
+          addMsg('bot', `Tienes ${data.length} manual(es) pendientes de tu aprobación:`)
           data.forEach((s, i) => {
             setTimeout(() => {
               addMsg('bot', `${i + 1}. ${s.title} (${s.department})`, undefined, `/sops/${s.id}`)
             }, 200 * (i + 1))
           })
           setTimeout(() => {
-            addMsg('bot', 'Haz clic en un SOP para revisarlo, o:', [
+            addMsg('bot', 'Haz clic en un manual para revisarlo, o:', [
               { label: 'Ir al Dashboard', value: 'dashboard' },
               { label: 'Volver al menú', value: 'back_menu' },
             ])
             setStep('main_menu')
           }, 200 * (data.length + 1))
         } else {
-          addMsg('bot', 'No tienes SOPs pendientes de aprobación en este momento.', [
-            { label: 'Ver todos los SOPs', value: 'all_sops' },
+          addMsg('bot', 'No tienes manuales pendientes de aprobación en este momento.', [
+            { label: 'Ver todos los manuales', value: 'all_sops' },
             { label: 'Volver al menú', value: 'back_menu' },
           ])
           setStep('main_menu')
@@ -277,8 +277,8 @@ export default function Chatbot() {
 
       case 'back_menu':
         addMsg('bot', '¿Qué más puedo hacer por ti?', [
-          { label: 'Ver SOPs de mi área', value: 'my_sops' },
-          { label: 'Ver todos los SOPs', value: 'all_sops' },
+          { label: 'Ver manuales de mi área', value: 'my_sops' },
+          { label: 'Ver todos los manuales', value: 'all_sops' },
           { label: 'Ver pendientes', value: 'pending' },
           { label: 'Ayuda', value: 'help' },
         ])
@@ -296,14 +296,14 @@ export default function Chatbot() {
           const dept = value.replace('dept_', '')
           setSelectedDept(dept)
           const deptSops = sops.filter(s => s.department === dept)
-          addMsg('bot', `SOPs de ${dept} (${deptSops.length}):`)
+          addMsg('bot', `Manuales de ${dept} (${deptSops.length}):`)
           deptSops.forEach((s, i) => {
             setTimeout(() => {
               addMsg('bot', `${i + 1}. ${s.title} — ${getStatusLabel(s.status)}`, undefined, `/sops/${s.id}`)
             }, 200 * (i + 1))
           })
           setTimeout(() => {
-            addMsg('bot', 'Haz clic para ir al detalle del SOP, o:', [
+            addMsg('bot', 'Haz clic para ir al detalle del manual, o:', [
               { label: 'Ver otro departamento', value: 'all_sops' },
               { label: 'Volver al menú', value: 'back_menu' },
             ])
@@ -313,7 +313,7 @@ export default function Chatbot() {
 
         // Handle SOP actions
         if (value === 'comment') {
-          addMsg('bot', 'Escribe tu comentario para este SOP:')
+          addMsg('bot', 'Escribe tu comentario para este manual:')
           setStep('write_comment')
         }
         if (value === 'approve') {
@@ -348,7 +348,7 @@ export default function Chatbot() {
           const nextStatus = roleConfig.level === 1 ? 'pending_ops' : roleConfig.level === 2 ? 'pending_dir' : 'approved'
           await supabase2.from('sops').update({ status: nextStatus, updated_at: new Date().toISOString() }).eq('id', selectedSop.id)
 
-          addMsg('bot', `SOP aprobado exitosamente. ${roleConfig.level < 3 ? 'Escalado al siguiente nivel del pipeline.' : 'La IA integrará los comentarios al documento.'}`, [
+          addMsg('bot', `Manual aprobado exitosamente. ${roleConfig.level < 3 ? 'Escalado al siguiente nivel del pipeline.' : 'La IA integrará los comentarios al documento.'}`, [
             { label: 'Ver pendientes', value: 'pending' },
             { label: 'Volver al menú', value: 'back_menu' },
           ])
@@ -360,9 +360,9 @@ export default function Chatbot() {
   }
 
   function showHelp() {
-    addMsg('bot', `El proceso de aprobación de SOPs funciona así:
+    addMsg('bot', `El proceso de aprobación de manuales funciona así:
 
-1️⃣ **Gerente de Área** revisa el SOP de su departamento, agrega comentarios (agregar/quitar contenido) y aprueba para escalar.
+1️⃣ **Gerente de Área** revisa el manual de su departamento, agrega comentarios (agregar/quitar contenido) y aprueba para escalar.
 
 2️⃣ **Gerente de Operaciones** recibe notificación, revisa los comentarios, puede aprobar directamente sin comentar o agregar los suyos.
 
@@ -370,7 +370,7 @@ export default function Chatbot() {
 
 Tu rol actual: ${user ? ROLE_CONFIG[user.role].label : 'Sin sesión'}`, [
       { label: 'Ver mis pendientes', value: 'pending' },
-      { label: 'Ver todos los SOPs', value: 'all_sops' },
+      { label: 'Ver todos los manuales', value: 'all_sops' },
       { label: 'Volver al menú', value: 'back_menu' },
     ])
     setStep('main_menu')
@@ -379,10 +379,10 @@ Tu rol actual: ${user ? ROLE_CONFIG[user.role].label : 'Sin sesión'}`, [
   function getStatusLabel(status: string) {
     const labels: Record<string, string> = {
       draft: 'Borrador',
-      pending_area: 'Rev. Gerente de Área',
-      pending_ops: 'Rev. Gte. Operaciones',
-      pending_dir: 'Rev. Dirección',
-      approved: 'Aprobado',
+      pending_area: 'Por revisar — Gerente de Área',
+      pending_ops: 'Por revisar — Operaciones',
+      pending_dir: 'Por revisar — Dirección',
+      approved: 'Listo',
       rejected: 'Rechazado',
     }
     return labels[status] || status
@@ -394,7 +394,7 @@ Tu rol actual: ${user ? ROLE_CONFIG[user.role].label : 'Sin sesión'}`, [
       <button
         onClick={() => setOpen(!open)}
         className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-agricole-olive text-white shadow-lg hover:bg-agricole-olive-dark transition-all flex items-center justify-center text-2xl hover:scale-110"
-        title="Asistente SOP"
+        title="Asistente de manuales"
       >
         {open ? '✕' : '🤖'}
       </button>
@@ -407,7 +407,7 @@ Tu rol actual: ${user ? ROLE_CONFIG[user.role].label : 'Sin sesión'}`, [
           <div className="bg-agricole-olive text-white px-4 py-3 flex items-center gap-3">
             <span className="text-2xl">🤖</span>
             <div>
-              <div className="font-serif font-medium text-sm">Asistente SOP</div>
+              <div className="font-serif font-medium text-sm">Asistente de manuales</div>
               <div className="text-xs opacity-80">Agricole — Guía de aprobación</div>
             </div>
           </div>
